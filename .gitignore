@@ -1,0 +1,7 @@
+__pycache__/
+*.pdf
+
+# Ignore tous les dossier à la racine qui commencent par un point
+/.*/
+!/.*
+/.*/**

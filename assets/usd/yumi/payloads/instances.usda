@@ -1,0 +1,425 @@
+#usda 1.0
+(
+    customLayerData = {
+        string creator = "URDF USD Converter v0.3.2"
+    }
+    endTimeCode = 1000000
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    startTimeCode = 0
+    upAxis = "Z"
+)
+
+def Scope "Instances"
+{
+    def Xform "body" (
+        prepend references = @./geometries.usd@</Geometries/body>
+    )
+    {
+        over "body" (
+            apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            custom rel material:binding
+            prepend rel material:binding = </Instances/body/VisualMaterials/Light_Grey>
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "Light_Grey" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/Light_Grey>
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "link_1" (
+        prepend references = @./geometries.usd@</Geometries/link_1>
+    )
+    {
+        over "link_1" (
+            apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            custom rel material:binding
+            prepend rel material:binding = </Instances/link_1/VisualMaterials/Grey>
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "Grey" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/Grey>
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "link_2" (
+        prepend references = @./geometries.usd@</Geometries/link_2>
+    )
+    {
+        over "link_2" (
+            apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            custom rel material:binding
+            prepend rel material:binding = </Instances/link_2/VisualMaterials/Grey>
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "Grey" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/Grey>
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "link_3" (
+        prepend references = @./geometries.usd@</Geometries/link_3>
+    )
+    {
+        over "link_3" (
+            apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            custom rel material:binding
+            prepend rel material:binding = </Instances/link_3/VisualMaterials/Grey>
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "Grey" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/Grey>
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "link_4" (
+        prepend references = @./geometries.usd@</Geometries/link_4>
+    )
+    {
+        over "link_4" (
+            apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            custom rel material:binding
+            prepend rel material:binding = </Instances/link_4/VisualMaterials/Grey>
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "Grey" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/Grey>
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "link_5" (
+        prepend references = @./geometries.usd@</Geometries/link_5>
+    )
+    {
+        over "link_5" (
+            apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            custom rel material:binding
+            prepend rel material:binding = </Instances/link_5/VisualMaterials/Grey>
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "Grey" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/Grey>
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "link_6" (
+        prepend references = @./geometries.usd@</Geometries/link_6>
+    )
+    {
+        over "link_6" (
+            apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            custom rel material:binding
+            prepend rel material:binding = </Instances/link_6/VisualMaterials/Grey>
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "Grey" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/Grey>
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "link_7" (
+        prepend references = @./geometries.usd@</Geometries/link_7>
+    )
+    {
+        over "link_7" (
+            apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            custom rel material:binding
+            prepend rel material:binding = </Instances/link_7/VisualMaterials/Grey>
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "Grey" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/Grey>
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "base" (
+        prepend references = @./geometries.usd@</Geometries/base>
+    )
+    {
+        over "base" (
+            apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            custom rel material:binding
+            prepend rel material:binding = </Instances/base/VisualMaterials/Light_Grey>
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "Light_Grey" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/Light_Grey>
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "finger" (
+        prepend references = @./geometries.usd@</Geometries/finger>
+    )
+    {
+        over "finger" (
+            apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            custom rel material:binding
+            prepend rel material:binding = </Instances/finger/VisualMaterials/Blue>
+        }
+
+        def Scope "VisualMaterials"
+        {
+            def Material "Blue" (
+                instanceable = true
+                prepend references = @./materials.usda@</Materials/Blue>
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "finger_1" (
+        prepend references = @./geometries.usd@</Geometries/finger_1>
+    )
+    {
+        over "finger_1" (
+            apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+        )
+        {
+            token physics:approximation = "convexHull"
+            token purpose = "guide"
+
+            def Scope "material"
+            {
+                custom string urdf:name = "Blue"
+            }
+        }
+    }
+
+    def Xform "base_1" (
+        prepend references = @./geometries.usd@</Geometries/base_1>
+    )
+    {
+        over "base_1" (
+            apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+        )
+        {
+            token physics:approximation = "convexHull"
+            token purpose = "guide"
+
+            def Scope "material"
+            {
+                custom string urdf:name = "Light_Grey"
+            }
+        }
+    }
+
+    def Xform "link_7_1" (
+        prepend references = @./geometries.usd@</Geometries/link_7_1>
+    )
+    {
+        over "link_7_1" (
+            apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+        )
+        {
+            token physics:approximation = "convexHull"
+            token purpose = "guide"
+
+            def Scope "material"
+            {
+                custom string urdf:name = "Grey"
+            }
+        }
+    }
+
+    def Xform "link_6_1" (
+        prepend references = @./geometries.usd@</Geometries/link_6_1>
+    )
+    {
+        over "link_6_1" (
+            apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+        )
+        {
+            token physics:approximation = "convexHull"
+            token purpose = "guide"
+
+            def Scope "material"
+            {
+                custom string urdf:name = "Grey"
+            }
+        }
+    }
+
+    def Xform "link_5_1" (
+        prepend references = @./geometries.usd@</Geometries/link_5_1>
+    )
+    {
+        over "link_5_1" (
+            apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+        )
+        {
+            token physics:approximation = "convexHull"
+            token purpose = "guide"
+
+            def Scope "material"
+            {
+                custom string urdf:name = "Grey"
+            }
+        }
+    }
+
+    def Xform "link_4_1" (
+        prepend references = @./geometries.usd@</Geometries/link_4_1>
+    )
+    {
+        over "link_4_1" (
+            apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+        )
+        {
+            token physics:approximation = "convexHull"
+            token purpose = "guide"
+
+            def Scope "material"
+            {
+                custom string urdf:name = "Grey"
+            }
+        }
+    }
+
+    def Xform "link_3_1" (
+        prepend references = @./geometries.usd@</Geometries/link_3_1>
+    )
+    {
+        over "link_3_1" (
+            apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+        )
+        {
+            token physics:approximation = "convexHull"
+            token purpose = "guide"
+
+            def Scope "material"
+            {
+                custom string urdf:name = "Grey"
+            }
+        }
+    }
+
+    def Xform "link_2_1" (
+        prepend references = @./geometries.usd@</Geometries/link_2_1>
+    )
+    {
+        over "link_2_1" (
+            apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+        )
+        {
+            token physics:approximation = "convexHull"
+            token purpose = "guide"
+
+            def Scope "material"
+            {
+                custom string urdf:name = "Grey"
+            }
+        }
+    }
+
+    def Xform "link_1_1" (
+        prepend references = @./geometries.usd@</Geometries/link_1_1>
+    )
+    {
+        over "link_1_1" (
+            apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+        )
+        {
+            token physics:approximation = "convexHull"
+            token purpose = "guide"
+
+            def Scope "material"
+            {
+                custom string urdf:name = "Grey"
+            }
+        }
+    }
+
+    def Xform "body_1" (
+        prepend references = @./geometries.usd@</Geometries/body_1>
+    )
+    {
+        over "body_1" (
+            apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+        )
+        {
+            token physics:approximation = "convexHull"
+            token purpose = "guide"
+
+            def Scope "material"
+            {
+                custom string urdf:name = "Light_Grey"
+            }
+        }
+    }
+}
+

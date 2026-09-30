@@ -1,0 +1,730 @@
+#usda 1.0
+(
+    customLayerData = {
+        string creator = "URDF USD Converter v0.3.2"
+    }
+    defaultPrim = "yumi"
+    endTimeCode = 1000000
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    startTimeCode = 0
+    upAxis = "Z"
+)
+
+over "yumi"
+{
+    over "Geometry"
+    {
+        over "world"
+        {
+            over "yumi_base_link"
+            {
+                over "yumi_body" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsArticulationRootAPI", "NewtonArticulationRootAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                )
+                {
+                    double[] newton:inertia = [0.5, 0.6, 0.3, 0, 0, 0]
+                    bool newton:selfCollisionEnabled = 0
+                    point3f physics:centerOfMass = (0, 0, 0)
+                    float3 physics:diagonalInertia = (0.3, 0.5, 0.6)
+                    float physics:mass = 15
+                    quatf physics:principalAxes = (-0.5, 0.5, 0.5, 0.5)
+
+                    over "yumi_link_1_r" (
+                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                    )
+                    {
+                        double[] newton:inertia = [0.1, 0.1, 0.1, 0, 0, 0]
+                        point3f physics:centerOfMass = (0, -0.03, 0.12)
+                        float3 physics:diagonalInertia = (0.1, 0.1, 0.1)
+                        float physics:mass = 2
+                        quatf physics:principalAxes = (1, 0, 0, 0)
+
+                        over "yumi_link_2_r" (
+                            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                        )
+                        {
+                            double[] newton:inertia = [0.1, 0.1, 0.1, 0, 0, 0]
+                            point3f physics:centerOfMass = (0, 0, 0)
+                            float3 physics:diagonalInertia = (0.1, 0.1, 0.1)
+                            float physics:mass = 2
+                            quatf physics:principalAxes = (1, 0, 0, 0)
+
+                            over "yumi_link_3_r" (
+                                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                            )
+                            {
+                                double[] newton:inertia = [0.1, 0.1, 0.1, 0, 0, 0]
+                                point3f physics:centerOfMass = (0, 0, 0)
+                                float3 physics:diagonalInertia = (0.1, 0.1, 0.1)
+                                float physics:mass = 2
+                                quatf physics:principalAxes = (1, 0, 0, 0)
+
+                                over "yumi_link_4_r" (
+                                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                )
+                                {
+                                    double[] newton:inertia = [0.1, 0.1, 0.1, 0, 0, 0]
+                                    point3f physics:centerOfMass = (0, 0, 0)
+                                    float3 physics:diagonalInertia = (0.1, 0.1, 0.1)
+                                    float physics:mass = 2
+                                    quatf physics:principalAxes = (1, 0, 0, 0)
+
+                                    over "yumi_link_5_r" (
+                                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                    )
+                                    {
+                                        double[] newton:inertia = [0.1, 0.1, 0.1, 0, 0, 0]
+                                        point3f physics:centerOfMass = (0, 0, 0)
+                                        float3 physics:diagonalInertia = (0.1, 0.1, 0.1)
+                                        float physics:mass = 2
+                                        quatf physics:principalAxes = (1, 0, 0, 0)
+
+                                        over "yumi_link_6_r" (
+                                            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                        )
+                                        {
+                                            double[] newton:inertia = [0.1, 0.1, 0.1, 0, 0, 0]
+                                            point3f physics:centerOfMass = (0, 0, 0)
+                                            float3 physics:diagonalInertia = (0.1, 0.1, 0.1)
+                                            float physics:mass = 2
+                                            quatf physics:principalAxes = (1, 0, 0, 0)
+
+                                            over "yumi_link_7_r" (
+                                                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                            )
+                                            {
+                                                double[] newton:inertia = [0.1, 0.1, 0.1, 0, 0, 0]
+                                                point3f physics:centerOfMass = (0, 0, 0)
+                                                float3 physics:diagonalInertia = (0.1, 0.1, 0.1)
+                                                float physics:mass = 2
+                                                quatf physics:principalAxes = (1, 0, 0, 0)
+
+                                                over "gripper_r_base" (
+                                                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                                )
+                                                {
+                                                    double[] newton:inertia = [0.0001, 0.0001, 0.0001, 0, 0, 0]
+                                                    point3f physics:centerOfMass = (0, 0, 0)
+                                                    float3 physics:diagonalInertia = (0.0001, 0.0001, 0.0001)
+                                                    float physics:mass = 0.2
+                                                    quatf physics:principalAxes = (1, 0, 0, 0)
+
+                                                    over "gripper_r_finger_r" (
+                                                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                                    )
+                                                    {
+                                                        double[] newton:inertia = [0.000001, 0.000001, 0.000001, 0, 0, 0]
+                                                        point3f physics:centerOfMass = (0, 0, 0)
+                                                        float3 physics:diagonalInertia = (0.000001, 0.000001, 0.000001)
+                                                        float physics:mass = 0.01
+                                                        quatf physics:principalAxes = (1, 0, 0, 0)
+                                                    }
+
+                                                    over "gripper_r_finger_l" (
+                                                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                                    )
+                                                    {
+                                                        double[] newton:inertia = [0.000001, 0.000001, 0.000001, 0, 0, 0]
+                                                        point3f physics:centerOfMass = (0, 0, 0)
+                                                        float3 physics:diagonalInertia = (0.000001, 0.000001, 0.000001)
+                                                        float physics:mass = 0.01
+                                                        quatf physics:principalAxes = (1, 0, 0, 0)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    over "yumi_link_1_l" (
+                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                    )
+                    {
+                        double[] newton:inertia = [0.1, 0.1, 0.1, 0, 0, 0]
+                        point3f physics:centerOfMass = (0, -0.03, 0.12)
+                        float3 physics:diagonalInertia = (0.1, 0.1, 0.1)
+                        float physics:mass = 2
+                        quatf physics:principalAxes = (1, 0, 0, 0)
+
+                        over "yumi_link_2_l" (
+                            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                        )
+                        {
+                            double[] newton:inertia = [0.1, 0.1, 0.1, 0, 0, 0]
+                            point3f physics:centerOfMass = (0, 0, 0)
+                            float3 physics:diagonalInertia = (0.1, 0.1, 0.1)
+                            float physics:mass = 2
+                            quatf physics:principalAxes = (1, 0, 0, 0)
+
+                            over "yumi_link_3_l" (
+                                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                            )
+                            {
+                                double[] newton:inertia = [0.1, 0.1, 0.1, 0, 0, 0]
+                                point3f physics:centerOfMass = (0, 0, 0)
+                                float3 physics:diagonalInertia = (0.1, 0.1, 0.1)
+                                float physics:mass = 2
+                                quatf physics:principalAxes = (1, 0, 0, 0)
+
+                                over "yumi_link_4_l" (
+                                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                )
+                                {
+                                    double[] newton:inertia = [0.1, 0.1, 0.1, 0, 0, 0]
+                                    point3f physics:centerOfMass = (0, 0, 0)
+                                    float3 physics:diagonalInertia = (0.1, 0.1, 0.1)
+                                    float physics:mass = 2
+                                    quatf physics:principalAxes = (1, 0, 0, 0)
+
+                                    over "yumi_link_5_l" (
+                                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                    )
+                                    {
+                                        double[] newton:inertia = [0.1, 0.1, 0.1, 0, 0, 0]
+                                        point3f physics:centerOfMass = (0, 0, 0)
+                                        float3 physics:diagonalInertia = (0.1, 0.1, 0.1)
+                                        float physics:mass = 2
+                                        quatf physics:principalAxes = (1, 0, 0, 0)
+
+                                        over "yumi_link_6_l" (
+                                            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                        )
+                                        {
+                                            double[] newton:inertia = [0.1, 0.1, 0.1, 0, 0, 0]
+                                            point3f physics:centerOfMass = (0, 0, 0)
+                                            float3 physics:diagonalInertia = (0.1, 0.1, 0.1)
+                                            float physics:mass = 2
+                                            quatf physics:principalAxes = (1, 0, 0, 0)
+
+                                            over "yumi_link_7_l" (
+                                                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                            )
+                                            {
+                                                double[] newton:inertia = [0.1, 0.1, 0.1, 0, 0, 0]
+                                                point3f physics:centerOfMass = (0, 0, 0)
+                                                float3 physics:diagonalInertia = (0.1, 0.1, 0.1)
+                                                float physics:mass = 2
+                                                quatf physics:principalAxes = (1, 0, 0, 0)
+
+                                                over "gripper_l_base" (
+                                                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                                )
+                                                {
+                                                    double[] newton:inertia = [0.0001, 0.0001, 0.0001, 0, 0, 0]
+                                                    point3f physics:centerOfMass = (0, 0, 0)
+                                                    float3 physics:diagonalInertia = (0.0001, 0.0001, 0.0001)
+                                                    float physics:mass = 0.2
+                                                    quatf physics:principalAxes = (1, 0, 0, 0)
+
+                                                    over "gripper_l_finger_r" (
+                                                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                                    )
+                                                    {
+                                                        double[] newton:inertia = [0.000001, 0.000001, 0.000001, 0, 0, 0]
+                                                        point3f physics:centerOfMass = (0, 0, 0)
+                                                        float3 physics:diagonalInertia = (0.000001, 0.000001, 0.000001)
+                                                        float physics:mass = 0.01
+                                                        quatf physics:principalAxes = (1, 0, 0, 0)
+                                                    }
+
+                                                    over "gripper_l_finger_l" (
+                                                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                                    )
+                                                    {
+                                                        double[] newton:inertia = [0.000001, 0.000001, 0.000001, 0, 0, 0]
+                                                        point3f physics:centerOfMass = (0, 0, 0)
+                                                        float3 physics:diagonalInertia = (0.000001, 0.000001, 0.000001)
+                                                        float physics:mass = 0.01
+                                                        quatf physics:principalAxes = (1, 0, 0, 0)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    over "Physics"
+    {
+        def PhysicsRevoluteJoint "yumi_joint_1_r" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 300
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:damping = 0.008726646
+            float newton:velocityLimit = 180
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r>
+            point3f physics:localPos0 = (0.05355, -0.0725, 0.41492)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-0.21925458, 0.40779635, -0.31428984, 0.82876503)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -168.5
+            float physics:upperLimit = 168.5
+            custom float urdf:limit:effort = 300
+        }
+
+        def PhysicsRevoluteJoint "yumi_joint_2_r" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 300
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:damping = 0.008726646
+            float newton:velocityLimit = 180
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r>
+            point3f physics:localPos0 = (0.03, 0, 0.1)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.70710677, 0.70710677, 1.9428903e-16, -1.3877788e-16)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -143.5
+            float physics:upperLimit = 43.5
+            custom float urdf:limit:effort = 300
+        }
+
+        def PhysicsRevoluteJoint "yumi_joint_7_r" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 300
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:damping = 0.008726646
+            float newton:velocityLimit = 180
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r>
+            point3f physics:localPos0 = (-0.03, 0.17283, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.70710677, -0.70710677, -8.326673e-17, 1.6653345e-16)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -168.5
+            float physics:upperLimit = 168.5
+            custom float urdf:limit:effort = 300
+        }
+
+        def PhysicsRevoluteJoint "yumi_joint_3_r" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 300
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:damping = 0.008726646
+            float newton:velocityLimit = 180
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r/yumi_link_4_r>
+            point3f physics:localPos0 = (-0.04188, 0, 0.07873)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-0.5, -0.5, 0.5, -0.5)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -123.5
+            float physics:upperLimit = 80
+            custom float urdf:limit:effort = 300
+        }
+
+        def PhysicsRevoluteJoint "yumi_joint_4_r" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 300
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:damping = 0.008726646
+            float newton:velocityLimit = 400
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r/yumi_link_4_r>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r/yumi_link_4_r/yumi_link_5_r>
+            point3f physics:localPos0 = (0.0405, 0.16461, -5.551115e-17)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-0.70710677, 0.70710677, 5.551115e-17, 5.551115e-17)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -290
+            float physics:upperLimit = 290
+            custom float urdf:limit:effort = 300
+        }
+
+        def PhysicsRevoluteJoint "yumi_joint_5_r" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 300
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:damping = 0.008726646
+            float newton:velocityLimit = 400
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r/yumi_link_4_r/yumi_link_5_r>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r/yumi_link_4_r/yumi_link_5_r/yumi_link_6_r>
+            point3f physics:localPos0 = (-0.027, 0, 0.10039)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-0.70710677, -0.70710677, -1.5265567e-16, 1.3877788e-16)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -88
+            float physics:upperLimit = 138
+            custom float urdf:limit:effort = 300
+        }
+
+        def PhysicsRevoluteJoint "yumi_joint_6_r" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 300
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:damping = 0.008726646
+            float newton:velocityLimit = 400
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r/yumi_link_4_r/yumi_link_5_r/yumi_link_6_r>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r/yumi_link_4_r/yumi_link_5_r/yumi_link_6_r/yumi_link_7_r>
+            point3f physics:localPos0 = (0.027, 0.029, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-0.70710677, 0.70710677, 1.110223e-16, -1.6653345e-16)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -229
+            float physics:upperLimit = 229
+            custom float urdf:limit:effort = 300
+        }
+
+        def PhysicsRevoluteJoint "yumi_joint_1_l" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 300
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:damping = 0.008726646
+            float newton:velocityLimit = 180
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l>
+            point3f physics:localPos0 = (0.05355, 0.0725, 0.41492)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.21763235, 0.4084803, 0.31343675, 0.82917875)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -168.5
+            float physics:upperLimit = 168.5
+            custom float urdf:limit:effort = 300
+        }
+
+        def PhysicsRevoluteJoint "yumi_joint_2_l" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 300
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:damping = 0.008726646
+            float newton:velocityLimit = 180
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l>
+            point3f physics:localPos0 = (0.03, 0, 0.1)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.70710677, 0.70710677, 2.220446e-16, 8.326673e-17)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -143.5
+            float physics:upperLimit = 43.5
+            custom float urdf:limit:effort = 300
+        }
+
+        def PhysicsRevoluteJoint "yumi_joint_7_l" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 300
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:damping = 0.008726646
+            float newton:velocityLimit = 180
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l>
+            point3f physics:localPos0 = (-0.03, 0.17283, -5.551115e-17)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.70710677, -0.70710677, -1.9428903e-16, -1.110223e-16)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -168.5
+            float physics:upperLimit = 168.5
+            custom float urdf:limit:effort = 300
+        }
+
+        def PhysicsRevoluteJoint "yumi_joint_3_l" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 300
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:damping = 0.008726646
+            float newton:velocityLimit = 180
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l/yumi_link_4_l>
+            point3f physics:localPos0 = (-0.04188, -5.551115e-17, 0.07873)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.5, 0.5, -0.5, 0.5)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -123.5
+            float physics:upperLimit = 80
+            custom float urdf:limit:effort = 300
+        }
+
+        def PhysicsRevoluteJoint "yumi_joint_4_l" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 300
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:damping = 0.008726646
+            float newton:velocityLimit = 400
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l/yumi_link_4_l>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l/yumi_link_4_l/yumi_link_5_l>
+            point3f physics:localPos0 = (0.0405, 0.16461, -5.551115e-17)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.70710677, -0.70710677, 2.7755576e-17, 8.326673e-17)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -290
+            float physics:upperLimit = 290
+            custom float urdf:limit:effort = 300
+        }
+
+        def PhysicsRevoluteJoint "yumi_joint_5_l" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 300
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:damping = 0.008726646
+            float newton:velocityLimit = 400
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l/yumi_link_4_l/yumi_link_5_l>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l/yumi_link_4_l/yumi_link_5_l/yumi_link_6_l>
+            point3f physics:localPos0 = (-0.027, 0, 0.10039)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.70710677, 0.70710677, -5.551115e-17, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -88
+            float physics:upperLimit = 138
+            custom float urdf:limit:effort = 300
+        }
+
+        def PhysicsRevoluteJoint "yumi_joint_6_l" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 300
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:damping = 0.008726646
+            float newton:velocityLimit = 400
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l/yumi_link_4_l/yumi_link_5_l/yumi_link_6_l>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l/yumi_link_4_l/yumi_link_5_l/yumi_link_6_l/yumi_link_7_l>
+            point3f physics:localPos0 = (0.027, 0.029, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.70710677, -0.70710677, -5.551115e-17, -5.551115e-17)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -229
+            float physics:upperLimit = 229
+            custom float urdf:limit:effort = 300
+        }
+
+        def PhysicsPrismaticJoint "gripper_r_joint" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:linear", "PhysicsJointStateAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = 1
+            float drive:linear:physics:maxForce = 20
+            float drive:linear:physics:stiffness = 100
+            uniform token drive:linear:physics:type = "force"
+            float newton:damping = 1
+            float newton:velocityLimit = 2
+            uniform token physics:axis = "X"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r/yumi_link_4_r/yumi_link_5_r/yumi_link_6_r/yumi_link_7_r/gripper_r_base>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r/yumi_link_4_r/yumi_link_5_r/yumi_link_6_r/yumi_link_7_r/gripper_r_base/gripper_r_finger_r>
+            point3f physics:localPos0 = (-1.110223e-16, -0.0065, 0.0837)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0, 0, -1, 0)
+            quatf physics:localRot1 = (0, 0, -1, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 0.025
+            custom float urdf:limit:effort = 20
+        }
+
+        def PhysicsPrismaticJoint "gripper_r_joint_m" (
+            prepend apiSchemas = ["NewtonJointAPI", "NewtonMimicAPI", "PhysicsDriveAPI:linear", "PhysicsJointStateAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = 1
+            float drive:linear:physics:maxForce = 20
+            float drive:linear:physics:stiffness = 100
+            uniform token drive:linear:physics:type = "force"
+            float newton:damping = 1
+            rel newton:mimicJoint = </yumi/Physics/gripper_r_joint>
+            float newton:velocityLimit = 2
+            uniform token physics:axis = "X"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r/yumi_link_4_r/yumi_link_5_r/yumi_link_6_r/yumi_link_7_r/gripper_r_base>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r/yumi_link_4_r/yumi_link_5_r/yumi_link_6_r/yumi_link_7_r/gripper_r_base/gripper_r_finger_l>
+            point3f physics:localPos0 = (0, 0.0065, 0.0837)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-1.0408341e-17, 1, 1.03361764e-13, 2.7755576e-16)
+            quatf physics:localRot1 = (0, 0, -1, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 0.025
+            custom float urdf:limit:effort = 20
+        }
+
+        def PhysicsPrismaticJoint "gripper_l_joint" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:linear", "PhysicsJointStateAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = 1
+            float drive:linear:physics:maxForce = 20
+            float drive:linear:physics:stiffness = 100
+            uniform token drive:linear:physics:type = "force"
+            float newton:damping = 1
+            float newton:velocityLimit = 2
+            uniform token physics:axis = "X"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l/yumi_link_4_l/yumi_link_5_l/yumi_link_6_l/yumi_link_7_l/gripper_l_base>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l/yumi_link_4_l/yumi_link_5_l/yumi_link_6_l/yumi_link_7_l/gripper_l_base/gripper_l_finger_r>
+            point3f physics:localPos0 = (1.110223e-16, -0.0065, 0.0837)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0, 0, -1, 0)
+            quatf physics:localRot1 = (0, 0, -1, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 0.025
+            custom float urdf:limit:effort = 20
+        }
+
+        def PhysicsPrismaticJoint "gripper_l_joint_m" (
+            prepend apiSchemas = ["NewtonJointAPI", "NewtonMimicAPI", "PhysicsDriveAPI:linear", "PhysicsJointStateAPI:linear"]
+        )
+        {
+            float drive:linear:physics:damping = 1
+            float drive:linear:physics:maxForce = 20
+            float drive:linear:physics:stiffness = 100
+            uniform token drive:linear:physics:type = "force"
+            float newton:damping = 1
+            rel newton:mimicJoint = </yumi/Physics/gripper_l_joint>
+            float newton:velocityLimit = 2
+            uniform token physics:axis = "X"
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l/yumi_link_4_l/yumi_link_5_l/yumi_link_6_l/yumi_link_7_l/gripper_l_base>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l/yumi_link_4_l/yumi_link_5_l/yumi_link_6_l/yumi_link_7_l/gripper_l_base/gripper_l_finger_l>
+            point3f physics:localPos0 = (0, 0.0065, 0.0837)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-2.7755576e-17, 1, 1.0344503e-13, 8.326673e-17)
+            quatf physics:localRot1 = (0, 0, -1, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 0.025
+            custom float urdf:limit:effort = 20
+        }
+
+        def PhysicsFixedJoint "yumi_base_link_to_body"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "yumi_link_7_r_joint"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r/yumi_link_4_r/yumi_link_5_r/yumi_link_6_r/yumi_link_7_r>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_r/yumi_link_2_r/yumi_link_3_r/yumi_link_4_r/yumi_link_5_r/yumi_link_6_r/yumi_link_7_r/gripper_r_base>
+            point3f physics:localPos0 = (-1.110223e-16, 0, 0.007)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1.03417275e-13, 1.6653345e-16, -2.220446e-16, -1)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsFixedJoint "yumi_link_7_l_joint"
+        {
+            custom rel physics:body0
+            append rel physics:body0 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l/yumi_link_4_l/yumi_link_5_l/yumi_link_6_l/yumi_link_7_l>
+            custom rel physics:body1
+            append rel physics:body1 = </yumi/Geometry/world/yumi_base_link/yumi_body/yumi_link_1_l/yumi_link_2_l/yumi_link_3_l/yumi_link_4_l/yumi_link_5_l/yumi_link_6_l/yumi_link_7_l/gripper_l_base>
+            point3f physics:localPos0 = (0, 0, 0.007)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1.0343115e-13, 0, 5.551115e-17, -1)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+    }
+}
+
