@@ -7,8 +7,9 @@ Le même calcul est réécrit en C++ sur la Jetson.
 Le centre est un point fixe au centre des deux doigts d'une pince (configs/yumi.py).
 
 Le calcul est répété jusqu'à 16 fois. À chaque essai, le contrôleur propose des angles.
-On les écrit dans la simulation (le bras est téléporté, sans physique) pour lire la nouvelle pose
+On les écrit dans la simulation (le bras est téléporté, sans physique) pour lire la pose
 du centre et mesurer l'écart avec la cible. On s'arrête sous la tolérance.
+L'amortissement augmente quand le bras se tend, pour éviter que le bras fasse de grand mouvements inutiles.
 Si la cible reste hors d'atteinte, `aim_arm` le signale par un masque et renvoie
 la posture la plus proche parmi les essais. L'appelant décide s'il l'utilise.
 
@@ -37,12 +38,6 @@ from isaaclab.utils.math import (
 
 from configs.yumi import GRIPPER_CENTER_OFFSET_M, apply_gravity_compensation
 
-# Amortissement de la méthode DLS (moindres carrés amortis). Il limite la correction d'angles près d'une singularité.
-IK_DAMPING = 0.01
-# Gain du controleur permettant d'éviter les butées. (0.5 est une valeur retrouvée dans la documentation d'Isaac Lab.)
-JOINT_LIMIT_GAIN = 0.5
-# Distance angulaire pour laquelle le biais commence en partant de la butée.
-JOINT_LIMIT_MARGIN_RAD = 0.3
 # Nombre maximal d'essais avant de déclarer que la cible n'est pas atteinte.
 POSTURE_ATTEMPTS = 16
 # Précision visée : 0,1 mm en position et 1 degré en orientation.
@@ -69,13 +64,11 @@ def make_ik(num_envs: int, device) -> tuple[DifferentialIKController, torch.Tens
     Returns:
         Contrôleur, et commande de forme (environnements, 7) : position, puis quaternion (x, y, z, w).
     """
+    # adaptive_dls : l'amortissement augmente quand le bras se raproche d'une position tendue.
     ik = DifferentialIKController(
         cfg=DifferentialIKControllerCfg(
             command_type="pose",
-            ik_method="dls",
-            ik_params={"lambda_val": IK_DAMPING},
-            joint_limit_avoidance_gain=JOINT_LIMIT_GAIN,
-            joint_limit_avoidance_margin=JOINT_LIMIT_MARGIN_RAD,
+            ik_method="adaptive_dls",
         ),
         num_envs=num_envs,
         device=device,
@@ -295,8 +288,8 @@ def aim_arm(
     Returns:
         Angles du bras, une ligne par environnement choisi, et un masque vrai
         quand la tolérance est atteinte. Tableaux vides si aucun environnement n'est choisi.
-        Une ligne dont le masque est faux contient la posture valide la plus proche, pas une solution :
-        l'appelant peut la rejeter et continuer avec la courbe en cours.
+        Une ligne dont le masque est faux contient la posture la plus proche, pas une solution.
+        L'appelant peut la rejeter et continuer avec la courbe en cours.
     """
     if env_ids.numel() == 0:
         empty_angles = target_point.new_empty((0, len(joint_ids)))
@@ -325,7 +318,8 @@ def _converge(robot, body_index, joint_ids, target_point, orientation, env_ids, 
     """Boucle d'IK : propose des angles, les écrit, mesure l'écart du centre de la pince, et recommence.
 
     Elle s'arrête quand tous les environnements concernés sont assez près, en position et en orientation.
-    Après 16 essais, elle renvoie les angles permettant d'atteindre la cible, ou sinon la posture valide la plus proche.
+    Après 16 essais, elle renvoie les angles permettant d'atteindre la cible, ou sinon la posture la plus proche.
+    Un axe collé à sa butée est reculé avant le premier essai, et chaque pas est limité, pour pouvoir en repartir.
 
     La commande possède une ligne par environnement, mais l'ensemble des environements n'ont pas forcément de nouvelle cible.
     Les nouvelles cibles sont écrites au début du tableau, dans l'ordre de `env_ids` (le reste reste vide).
@@ -347,15 +341,13 @@ def _converge(robot, body_index, joint_ids, target_point, orientation, env_ids, 
     Returns:
         Angles retenus, masque de réussite, écart de position en mètres
         et écart d'orientation en radians. Une ligne par environnement choisi.
-        Si le masque est faux, on renvoie la posture valide la plus proche trouvée, et non une solution.
+        Si le masque est faux, on renvoie la posture la plus proche, pas une solution.
     """
     count = env_ids.shape[0]
     # Limites angulaires des axes du bras, une ligne par environnement concerné.
     limits = robot.data.soft_joint_pos_limits.torch[env_ids][:, joint_ids]
     lower = limits[..., 0]
     upper = limits[..., 1]
-    # Toutes les copies du YuMi ont les mêmes butées, donc la première ligne suffit.
-    ik.set_joint_pos_limits(lower[0], upper[0])
     # On ne garde que les environnements avec une cible.
     command[:count, 0:3] = target_point
     command[:count, 3:7] = orientation
@@ -367,22 +359,24 @@ def _converge(robot, body_index, joint_ids, target_point, orientation, env_ids, 
     # Le premier essai part des angles actuels. Les suivants partent des angles relus après l'écriture.
     posture = robot.data.joint_pos.torch[env_ids][:, joint_ids].clone()
     commanded = posture
-    # Initialisation de précaution : ces valeurs sont écrasées dès le premier essai.
-    position_error = target_point.new_empty(count)
-    orientation_error = target_point.new_empty(count)
-    success = torch.zeros(count, dtype=torch.bool, device=target_point.device)
+    # La posture de départ est candidate. Sans cela, le premier essai gagnerait même s'il s'éloigne du centre.
+    position, current_orientation = center_pose(robot, body_index, env_ids)
+    position_error, orientation_error = pose_gap(position, current_orientation, target_point, orientation)
+    success = (position_error < POSTURE_TOLERANCE_M) & (orientation_error < ORIENTATION_TOLERANCE_RAD)
     best_commanded = commanded.clone()
     best_position_error = position_error.clone()
     best_orientation_error = orientation_error.clone()
-    best_score = position_error.new_full((count,), float("inf"))
+    best_score = position_error + ORIENTATION_SCORE_WEIGHT_M_PER_RAD * orientation_error
     try:
         for _ in range(POSTURE_ATTEMPTS):
+            if bool(torch.all(success)):
+                break
             position, current_orientation = center_pose(robot, body_index, env_ids)
             jacobian = center_jacobian(robot, body_index, joint_ids, env_ids)
             proposed = ik.compute(position, current_orientation, jacobian, posture)
-            # On borne les angles avant la mesure, car le controleur a quand même la possibilité de dépasser une butée.
+            # On borne les angles avant la mesure. Le contrôleur peut dépasser une butée.
             proposed = proposed.clamp(lower, upper)
-            # success est celui de l'essai precedent. On conserve le plus précis des deux (le suivant pouvant diverger)
+            # success est celui de l'essai précédent. On conserve la posture la plus proche.
             commanded = torch.where(success.unsqueeze(-1), commanded, proposed)
             write(commanded)
             position, current_orientation = center_pose(robot, body_index, env_ids)
@@ -396,8 +390,6 @@ def _converge(robot, body_index, joint_ids, target_point, orientation, env_ids, 
             best_position_error = torch.where(improved, position_error, best_position_error)
             best_orientation_error = torch.where(improved, orientation_error, best_orientation_error)
             best_score = torch.where(improved, score, best_score)
-            if bool(torch.all(success)):
-                break
         chosen = torch.where(success.unsqueeze(-1), commanded, best_commanded)
         chosen_position_error = torch.where(success, position_error, best_position_error)
         chosen_orientation_error = torch.where(success, orientation_error, best_orientation_error)

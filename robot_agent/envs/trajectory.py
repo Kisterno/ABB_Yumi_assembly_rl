@@ -187,8 +187,8 @@ class JointCommand:
         """Angle et vitesse des moteurs à cet instant.
 
         La courbe est lue au dernier pas de 4 ms atteint, reculé du retard réseau de chaque environnement.
-        La vitesse sert à l'asservissement de la simulation :
-        sans elle, l'amortisseur freine le bras. La Jetson n'envoie que les angles.
+        La vitesse sert à l'asservissement de la simulation et à la précommande `speedRef` envoyée
+        par la Jetson à l'EGM pour supprimer le traînage de position.
 
         Args:
             current_time: Instant en secondes, un nombre ou une colonne avec une valeur par environnement.

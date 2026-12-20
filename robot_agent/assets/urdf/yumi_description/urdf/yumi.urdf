@@ -14,10 +14,13 @@
     <color rgba="0.0 0.8 0.0 1.0"/>
   </material>
   <material name="Grey">
-    <color rgba="0.5 0.5 0.5 1.0"/>
+    <color rgba="0.1997 0.2209 0.2321 1.0"/>
   </material>
   <material name="Light_Grey">
-    <color rgba="0.8 0.8 0.8 1.0"/>
+    <color rgba="0.7152 0.7220 0.7152 1.0"/>
+  </material>
+  <material name="Finger_Grey">
+    <color rgba="0.4030 0.4302 0.4467 1.0"/>
   </material>
   <material name="Ivory">
     <color rgba="1.0 1.0 0.94 1.0"/>
@@ -87,14 +90,14 @@
       <geometry>
         <mesh filename="package://yumi_description/meshes/link_1.stl"/>
       </geometry>
-      <material name="Grey"/>
+      <material name="Light_Grey"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
         <mesh filename="package://yumi_description/meshes/coarse/link_1.stl"/>
       </geometry>
-      <material name="Grey"/>
+      <material name="Light_Grey"/>
     </collision>
   </link>
   <!-- joint between link_1_r and link_2_r -->
@@ -117,14 +120,14 @@
       <geometry>
         <mesh filename="package://yumi_description/meshes/link_2.stl"/>
       </geometry>
-      <material name="Grey"/>
+      <material name="Light_Grey"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
         <mesh filename="package://yumi_description/meshes/coarse/link_2.stl"/>
       </geometry>
-      <material name="Grey"/>
+      <material name="Light_Grey"/>
     </collision>
   </link>
   <!-- joint between link_2_r and link_3_r -->
@@ -298,14 +301,14 @@
       <geometry>
         <mesh filename="package://yumi_description/meshes/link_1.stl"/>
       </geometry>
-      <material name="Grey"/>
+      <material name="Light_Grey"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
         <mesh filename="package://yumi_description/meshes/coarse/link_1.stl"/>
       </geometry>
-      <material name="Grey"/>
+      <material name="Light_Grey"/>
     </collision>
   </link>
   <!-- joint between link_1_l and link_2_l -->
@@ -328,14 +331,14 @@
       <geometry>
         <mesh filename="package://yumi_description/meshes/link_2.stl"/>
       </geometry>
-      <material name="Grey"/>
+      <material name="Light_Grey"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
         <mesh filename="package://yumi_description/meshes/coarse/link_2.stl"/>
       </geometry>
-      <material name="Grey"/>
+      <material name="Light_Grey"/>
     </collision>
   </link>
   <!-- joint between link_2_l and link_3_l -->
@@ -681,14 +684,14 @@
       <geometry>
         <mesh filename="package://yumi_description/meshes/gripper/finger.stl"/>
       </geometry>
-      <material name="Blue"/>
+      <material name="Finger_Grey"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
         <mesh filename="package://yumi_description/meshes/gripper/coarse/finger.stl"/>
       </geometry>
-      <material name="Blue"/>
+      <material name="Finger_Grey"/>
     </collision>
   </link>
   <!-- joint between base and left finger -->
@@ -712,14 +715,14 @@
       <geometry>
         <mesh filename="package://yumi_description/meshes/gripper/finger.stl"/>
       </geometry>
-      <material name="Blue"/>
+      <material name="Finger_Grey"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
         <mesh filename="package://yumi_description/meshes/gripper/coarse/finger.stl"/>
       </geometry>
-      <material name="Blue"/>
+      <material name="Finger_Grey"/>
     </collision>
   </link>
   <!-- Plugin for the mimic o/c joint - AFAIK, that shouldn't be necessary any more starting with Gazebo 3.0 -->
@@ -793,14 +796,14 @@
       <geometry>
         <mesh filename="package://yumi_description/meshes/gripper/finger.stl"/>
       </geometry>
-      <material name="Blue"/>
+      <material name="Finger_Grey"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
         <mesh filename="package://yumi_description/meshes/gripper/coarse/finger.stl"/>
       </geometry>
-      <material name="Blue"/>
+      <material name="Finger_Grey"/>
     </collision>
   </link>
   <!-- joint between base and left finger -->
@@ -824,14 +827,14 @@
       <geometry>
         <mesh filename="package://yumi_description/meshes/gripper/finger.stl"/>
       </geometry>
-      <material name="Blue"/>
+      <material name="Finger_Grey"/>
     </visual>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
         <mesh filename="package://yumi_description/meshes/gripper/coarse/finger.stl"/>
       </geometry>
-      <material name="Blue"/>
+      <material name="Finger_Grey"/>
     </collision>
   </link>
   <!-- Plugin for the mimic o/c joint - AFAIK, that shouldn't be necessary any more starting with Gazebo 3.0 -->

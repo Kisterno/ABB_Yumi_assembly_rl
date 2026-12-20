@@ -15,9 +15,8 @@ from isaaclab_physx.sim.schemas import PhysxArticulationCfg
 USD_PATH = Path(__file__).resolve().parents[1] / "assets" / "usd" / "yumi" / "yumi.usda"
 
 # Gains du suivi de position des bras : raideur en Nm/rad, amortissement en Nm.s/rad.
-# PROVISOIRE : ces valeurs très hautes imitent l'asservissement du YuMi réel, qui se répète à 0,02 mm.
-# Avec des gains faibles, le bras simulé s'affaissait sous son poids (2 kg par maillon dans l'URDF)
-# et restait sous le point visé. Elles ne viennent pas d'une mesure ABB.
+# Ces valeurs très hautes imitent l'asservissement du YuMi réel, qui se répète à 0,02 mm.
+# Avec des gains faibles, le robot serait trop peu réactif, souple ou oscillerait.
 POSITION_STIFFNESS = 8000.0
 POSITION_DAMPING = 800.0
 
@@ -122,8 +121,8 @@ def load_articulation(prim_path: str) -> ArticulationCfg:
             usd_path=str(USD_PATH),
             fix_root_link=True,
             articulation_props=[
-                PhysxArticulationCfg(enabled_self_collisions=True),
-                NewtonArticulationCfg(self_collision_enabled=True),
+                PhysxArticulationCfg(enabled_self_collisions=False),
+                NewtonArticulationCfg(self_collision_enabled=False),
             ],
         ),
         init_state=ArticulationCfg.InitialStateCfg(joint_pos=_home_joint_positions()),

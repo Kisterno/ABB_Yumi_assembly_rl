@@ -72,7 +72,7 @@
         <geometry>
           <mesh filename="package://yumi_description/meshes/link_1.stl"/>
         </geometry>
-        <material name="Grey"/>
+        <material name="Light_Grey"/>
       </visual>
 
       <collision>
@@ -80,7 +80,7 @@
         <geometry>
           <mesh filename="package://yumi_description/meshes/coarse/link_1.stl"/>
         </geometry>
-        <material name="Grey"/>
+        <material name="Light_Grey"/>
       </collision>
     </link>
 
@@ -107,7 +107,7 @@
         <geometry>
           <mesh filename="package://yumi_description/meshes/link_2.stl"/>
         </geometry>
-        <material name="Grey"/>
+        <material name="Light_Grey"/>
       </visual>
 
       <collision>
@@ -115,7 +115,7 @@
         <geometry>
           <mesh filename="package://yumi_description/meshes/coarse/link_2.stl"/>
         </geometry>
-        <material name="Grey"/>
+        <material name="Light_Grey"/>
       </collision>
     </link>
 
@@ -322,7 +322,7 @@
         <geometry>
           <mesh filename="package://yumi_description/meshes/link_1.stl"/>
         </geometry>
-        <material name="Grey"/>
+        <material name="Light_Grey"/>
       </visual>
 
       <collision>
@@ -330,7 +330,7 @@
         <geometry>
           <mesh filename="package://yumi_description/meshes/coarse/link_1.stl"/>
         </geometry>
-        <material name="Grey"/>
+        <material name="Light_Grey"/>
       </collision>
     </link>
 
@@ -357,7 +357,7 @@
         <geometry>
           <mesh filename="package://yumi_description/meshes/link_2.stl"/>
         </geometry>
-        <material name="Grey"/>
+        <material name="Light_Grey"/>
       </visual>
 
       <collision>
@@ -365,7 +365,7 @@
         <geometry>
           <mesh filename="package://yumi_description/meshes/coarse/link_2.stl"/>
         </geometry>
-        <material name="Grey"/>
+        <material name="Light_Grey"/>
       </collision>
     </link>
 

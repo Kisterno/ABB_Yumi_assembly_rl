@@ -8,8 +8,7 @@ Quand le point, l'orientation ou la vitesse d'un bras change, posture.py calcule
 puis trajectory.py crée la courbe de mouvement qui y mène.
 L'ouverture des pinces est une seule course pour les deux doigts.
 Elle avance au plus à 25 mm/s, et un écart inférieur à 0,2 mm est ignoré. Elle ne relance pas l'IK.
-Si l'IK rate la cible, et 'apply_best_on_miss' est vrai, on récupère la posture valide la plus proche trouvée,
-sinon on garde la courbe en cours et on marque le bras en échec.
+Si l'IK rate la cible, on récupère la posture la plus proche trouvée.
 """
 
 import torch
@@ -18,6 +17,7 @@ from isaaclab.managers import SceneEntityCfg
 from isaaclab.utils import configclass
 
 from configs.yumi import (
+    GRIPPER_CENTER_OFFSET_M,
     GRIPPER_MIN_MOVE_M,
     GRIPPER_SPEED_M_S,
     GRIPPER_STROKE_M,
@@ -29,7 +29,7 @@ from configs.yumi import (
     RIGHT_GRIPPER_JOINTS,
     apply_gravity_compensation,
 )
-from envs.posture import aim_arm, center_pose, make_ik
+from envs.posture import aim_arm, center_pose, make_ik, pose_gap
 from envs.trajectory import MIN_CARTESIAN_SPEED, JointCommand
 
 # Partie du vecteur d'action qui déplace le bras : point (3), quaternion (4), vitesse du centre (1).
@@ -111,7 +111,7 @@ class ArmOrderAction(ActionTerm):
     def target_missed(self) -> torch.Tensor:
         """Vrai si le dernier ordre recalculé de ce bras n'a pas atteint la cible.
 
-        La courbe de ce bras n'a alors pas été remplacée, sauf si `apply_best_on_miss` est vrai.
+        La courbe va donc au plus proche possible mais ne l'atteindra pas.
 
         Returns:
             Masque de forme (environnements, 2). Colonne 0 : bras gauche. Colonne 1 : bras droit.
@@ -142,16 +142,32 @@ class ArmOrderAction(ActionTerm):
         left_requested = self._processed[:, OPENING_INDEX]
         right_requested = self._processed[:, ARM_ORDER_DIM + OPENING_INDEX]
         # La pince réelle ignore un ordre à moins de 0,2 mm de la course déjà visée.
-        self._left_goal = torch.where(
+        left_goal = torch.where(
             (left_requested - self._left_goal).abs() >= GRIPPER_MIN_MOVE_M,
             left_requested,
             self._left_goal,
         )
-        self._right_goal = torch.where(
+        right_goal = torch.where(
             (right_requested - self._right_goal).abs() >= GRIPPER_MIN_MOVE_M,
             right_requested,
             self._right_goal,
         )
+        # Si le doigt mesuré traverse la course visée, on reprend la course mesurée. 
+        # Tant que l'ordre reste du même côté de la mesure, la consigne peut la dépasser.
+        measured_left = self._asset.data.joint_pos.torch[:, self._left_gripper_ids[0]]
+        self._left_opening = torch.where(
+            (self._left_opening - measured_left) * (left_goal - measured_left) < 0, 
+            measured_left, 
+            self._left_opening
+        )
+        measured_right = self._asset.data.joint_pos.torch[:, self._right_gripper_ids[0]]
+        self._right_opening = torch.where(
+            (self._right_opening - measured_right) * (right_goal - measured_right) < 0, 
+            measured_right, 
+            self._right_opening
+        )
+        self._left_goal = left_goal
+        self._right_goal = right_goal
         self._send(
             left_changed.nonzero(as_tuple=False).reshape(-1),
             self._left,
@@ -176,7 +192,8 @@ class ArmOrderAction(ActionTerm):
     def apply_actions(self):
         """Applique les angles, les vitesses et l'ouverture des pinces pour ce pas de physique (4 ms).
 
-        La vitesse évite que l'asservissement (dans la simulation) freine le bras. La Jetson n'envoie que les angles.
+        La vitesse évite que l'asservissement (dans la simulation) freine le bras, et sert de précommande
+        `speedRef` sur la Jetson pour l'EGM.
         La compensation de poids est appliquée aux bras (voir configs/yumi.py),
         puis un pas de temps de physique est ajouté à l'horloge.
         """
@@ -305,8 +322,7 @@ class ArmOrderAction(ActionTerm):
     ):
         """Lance l'ordre d'un bras : IK vers le point, puis nouvelle courbe.
 
-        Si l'IK rate la cible et que `apply_best_on_miss` est faux, la courbe en cours est gardée
-        et `target_missed` passe à vrai pour ce bras. S'il est vrai, la posture la plus proche est envoyée.
+        Si l'IK rate la cible, `target_missed` passe à vrai et la posture la plus proche est envoyée.
 
         Args:
             ids: Ids des environnements.
@@ -322,40 +338,21 @@ class ArmOrderAction(ActionTerm):
             return
         point = actions[ids, start : start + 3]
         orientation = actions[ids, start + 3 : start + 7]
-        position, _ = center_pose(self._asset, body_index, ids)
-        # La distance actuelle centre-cible sert à la durée minimale : distance divisée par la vitesse.
-        distance = torch.linalg.norm(point - position, dim=-1)
+        position, current_orientation = center_pose(self._asset, body_index, ids)
+        position_gap, orientation_gap = pose_gap(position, current_orientation, point, orientation)
+        # Distance équivalente : translation du centre et arc de la rotation.
+        distance = torch.hypot(position_gap, GRIPPER_CENTER_OFFSET_M[2] * orientation_gap)
         posture, reached = aim_arm(self._asset, body_index, joint_ids, point, orientation, ids, ik, command)
         missed = self._left_missed if start == 0 else self._right_missed
         missed[ids] = ~reached
-        actual_pos = self._asset.data.joint_pos.torch[ids][:, joint_ids]
-        actual_vel = self._asset.data.joint_vel.torch[ids][:, joint_ids]
-        if self.cfg.apply_best_on_miss:
-            chosen = ids
-            chosen_posture = posture
-            chosen_distance = distance
-            chosen_speed = actions[ids, start + 7]
-            chosen_pos = actual_pos
-            chosen_vel = actual_vel
-        else:
-            # Un bras qui rate la cible garde sa courbe.
-            ok = reached.nonzero(as_tuple=False).reshape(-1)
-            if ok.numel() == 0:
-                return
-            chosen = ids[ok]
-            chosen_posture = posture[ok]
-            chosen_distance = distance[ok]
-            chosen_speed = actions[ids[ok], start + 7]
-            chosen_pos = actual_pos[ok]
-            chosen_vel = actual_vel[ok]
         curve.update_target(
-            self._time[chosen],
-            chosen_posture,
-            chosen_distance,
-            chosen_speed,
-            chosen,
-            actual_positions=chosen_pos,
-            actual_velocities=chosen_vel,
+            self._time[ids],
+            posture,
+            distance,
+            actions[ids, start + 7],
+            ids,
+            actual_positions=self._asset.data.joint_pos.torch[ids][:, joint_ids],
+            actual_velocities=self._asset.data.joint_vel.torch[ids][:, joint_ids],
         )
 
 
@@ -365,10 +362,8 @@ class ArmOrderActionCfg(ActionTermCfg):
     asset_name: str = "robot"
     # Faux : le vecteur d'action est reçu en mètres, quaternion et m/s. Vrai : une sortie entre -1 et 1 convertie.
     normalize_actions: bool = False
-    # Vitesse cartésienne maximale du centre des pinces, en m/s (le ABB Yumi peut aller jusqu'à 1.5 m/s)
-    max_cartesian_speed: float = 1.0
-    # Faux : si une cible est inatteignable, on garde la courbe en cours. Vrai : le bras va vers la posture la plus proche trouvée.
-    apply_best_on_miss: bool = True
+    # Vitesse cartésienne maximale du centre des pinces, en m/s.
+    max_cartesian_speed: float = 0.15
 
 
 def _arm(env, joint_names: list[str], body_name: str) -> tuple[list[int], int]:

@@ -44,14 +44,14 @@ def Scope "Instances"
         )
         {
             custom rel material:binding
-            prepend rel material:binding = </Instances/link_1/VisualMaterials/Grey>
+            prepend rel material:binding = </Instances/link_1/VisualMaterials/Light_Grey>
         }
 
         def Scope "VisualMaterials"
         {
-            def Material "Grey" (
+            def Material "Light_Grey" (
                 instanceable = true
-                prepend references = @./materials.usda@</Materials/Grey>
+                prepend references = @./materials.usda@</Materials/Light_Grey>
             )
             {
             }
@@ -67,14 +67,14 @@ def Scope "Instances"
         )
         {
             custom rel material:binding
-            prepend rel material:binding = </Instances/link_2/VisualMaterials/Grey>
+            prepend rel material:binding = </Instances/link_2/VisualMaterials/Light_Grey>
         }
 
         def Scope "VisualMaterials"
         {
-            def Material "Grey" (
+            def Material "Light_Grey" (
                 instanceable = true
-                prepend references = @./materials.usda@</Materials/Grey>
+                prepend references = @./materials.usda@</Materials/Light_Grey>
             )
             {
             }
@@ -228,14 +228,14 @@ def Scope "Instances"
         )
         {
             custom rel material:binding
-            prepend rel material:binding = </Instances/finger/VisualMaterials/Blue>
+            prepend rel material:binding = </Instances/finger/VisualMaterials/Finger_Grey>
         }
 
         def Scope "VisualMaterials"
         {
-            def Material "Blue" (
+            def Material "Finger_Grey" (
                 instanceable = true
-                prepend references = @./materials.usda@</Materials/Blue>
+                prepend references = @./materials.usda@</Materials/Finger_Grey>
             )
             {
             }
@@ -255,7 +255,7 @@ def Scope "Instances"
 
             def Scope "material"
             {
-                custom string urdf:name = "Blue"
+                custom string urdf:name = "Finger_Grey"
             }
         }
     }
@@ -381,7 +381,7 @@ def Scope "Instances"
 
             def Scope "material"
             {
-                custom string urdf:name = "Grey"
+                custom string urdf:name = "Light_Grey"
             }
         }
     }
@@ -399,7 +399,7 @@ def Scope "Instances"
 
             def Scope "material"
             {
-                custom string urdf:name = "Grey"
+                custom string urdf:name = "Light_Grey"
             }
         }
     }

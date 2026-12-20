@@ -72,7 +72,7 @@
         <geometry>
           <mesh filename="package://yumi_description/meshes/gripper/finger.stl"/>
         </geometry>
-        <material name="Blue"/>
+        <material name="Finger_Grey"/>
       </visual>
 
       <collision>
@@ -80,7 +80,7 @@
         <geometry>
           <mesh filename="package://yumi_description/meshes/gripper/coarse/finger.stl"/>
         </geometry>
-        <material name="Blue"/>
+        <material name="Finger_Grey"/>
       </collision>
     </link>
 
@@ -108,7 +108,7 @@
         <geometry>
           <mesh filename="package://yumi_description/meshes/gripper/finger.stl"/>
         </geometry>
-        <material name="Blue"/>
+        <material name="Finger_Grey"/>
       </visual>
 
       <collision>
@@ -116,7 +116,7 @@
         <geometry>
           <mesh filename="package://yumi_description/meshes/gripper/coarse/finger.stl"/>
         </geometry>
-        <material name="Blue"/>
+        <material name="Finger_Grey"/>
       </collision>
     </link>
 
