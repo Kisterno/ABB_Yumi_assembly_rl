@@ -1,0 +1,12 @@
+# Installation (Jetson AGX Xavier - JetPack 5 / Python 3.8 aarch64) :
+#   python3 -m pip install -r requirements-jetson.txt
+
+https://github.com/ultralytics/assets/releases/download/v0.0.0/torch-2.1.0a0+41361538.nv23.06-cp38-cp38-linux_aarch64.whl
+https://github.com/ultralytics/assets/releases/download/v0.0.0/torchvision-0.16.2+c6f3977-cp38-cp38-linux_aarch64.whl
+numpy==1.23.5
+scipy==1.10.1
+opencv-python>=4.7.0,<4.12
+open3d==0.18.0
+ultralytics>=8.4.0
+onnx
+onnxslim

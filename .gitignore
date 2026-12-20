@@ -1,7 +1,20 @@
 __pycache__/
 *.pdf
+!vision_agent/assets/calibrx-charuco-150x210mm.pdf
+*.elf
 
-# Ignore tous les dossier à la racine qui commencent par un point
-/.*/
-!/.*
-/.*/**
+# Ignore tous les fichiers à la racine qui commencent par un point
+/.*
+!.gitignore
+
+*/scripts/tempo/
+
+# Données générées, entraînées ou mesurées de la partie vision (calibration, datasets, runs, textures, mesures)
+vision_agent/data/*
+!vision_agent/data/training/
+vision_agent/data/training/*
+!vision_agent/data/training/runs/
+vision_agent/data/training/runs/*
+!vision_agent/data/training/runs/yolo26m_10kdata/
+vision_agent/data/training/runs/yolo26m_10kdata/weights/last.pt
+
