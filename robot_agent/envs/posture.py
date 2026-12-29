@@ -267,6 +267,7 @@ def aim_arm(
     env_ids: torch.Tensor,
     ik: DifferentialIKController,
     command: torch.Tensor,
+    max_attempts: int = POSTURE_ATTEMPTS,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Calcul des angles permettant au centre de la pince d'atteindre la cible donnée (utilise `_converge` pour l'IK).
 
@@ -284,6 +285,7 @@ def aim_arm(
         env_ids: Indices des environnements concernés.
         ik: Contrôleur du bras, déjà créé par `make_ik`.
         command: Tableau des cibles, une ligne par environnement. Cet ordre écrit les siennes au début, le reste reste vide.
+        max_attempts: Nombre maximal d'essais d'IK avant de renvoyer la meilleure posture trouvée.
 
     Returns:
         Angles du bras, une ligne par environnement choisi, et un masque vrai
@@ -306,7 +308,7 @@ def aim_arm(
 
     try:
         commanded, success, _, _ = _converge(
-            robot, body_index, joint_ids, target_point, orientation, env_ids, ik, command, write
+            robot, body_index, joint_ids, target_point, orientation, env_ids, ik, command, write, max_attempts
         )
         return commanded, success
     finally:
@@ -314,7 +316,18 @@ def aim_arm(
         robot.write_joint_velocity_to_sim_index(velocity=saved_velocity, joint_ids=joint_ids, env_ids=env_ids)
 
 
-def _converge(robot, body_index, joint_ids, target_point, orientation, env_ids, ik, command, write):
+def _converge(
+    robot,
+    body_index,
+    joint_ids,
+    target_point,
+    orientation,
+    env_ids,
+    ik,
+    command,
+    write,
+    max_attempts: int = POSTURE_ATTEMPTS,
+):
     """Boucle d'IK : propose des angles, les écrit, mesure l'écart du centre de la pince, et recommence.
 
     Elle s'arrête quand tous les environnements concernés sont assez près, en position et en orientation.
@@ -368,7 +381,7 @@ def _converge(robot, body_index, joint_ids, target_point, orientation, env_ids, 
     best_orientation_error = orientation_error.clone()
     best_score = position_error + ORIENTATION_SCORE_WEIGHT_M_PER_RAD * orientation_error
     try:
-        for _ in range(POSTURE_ATTEMPTS):
+        for _ in range(max_attempts):
             if bool(torch.all(success)):
                 break
             position, current_orientation = center_pose(robot, body_index, env_ids)

@@ -96,7 +96,7 @@ class AssemblySceneCfg(InteractiveSceneCfg):
 class ActionsCfg:
     """Actions de l'agent : un vecteur pour les deux bras (voir arm_order.py).
 
-    Il contient les coordonées de la cible, son orientation, la vitesse et l'ouverture de chaque pince.
+    Chaque bras reçoit un déplacement relatif, une rotation axe-angle et l'ouverture de la pince.
     """
 
     order: ArmOrderActionCfg = ArmOrderActionCfg()

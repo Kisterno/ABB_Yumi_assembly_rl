@@ -96,6 +96,12 @@ GRIPPER_FEEDBACK_RES_M = 0.0001  # Résolution du retour de position (mm).
 LEFT_HOME_RAD = (-0.63, -1.60, 0.80, 0.72, 1.17, 1.41, 0.46)
 RIGHT_HOME_RAD = (0.47, -1.41, -0.94, 0.66, -1.03, 1.19, 1.06)
 
+# Boîtes de travail de chaque bras dans la base du robot, en mètres (x, y, z).
+LEFT_WORKSPACE_MIN_M = (0.12, -0.20, 0.005)
+LEFT_WORKSPACE_MAX_M = (0.55, 0.50, 0.42)
+RIGHT_WORKSPACE_MIN_M = (0.12, -0.50, 0.005)
+RIGHT_WORKSPACE_MAX_M = (0.55, 0.20, 0.42)
+
 
 def _home_joint_positions() -> dict[str, float]:
     """Angles de la posture de référence, et pinces fermées.
