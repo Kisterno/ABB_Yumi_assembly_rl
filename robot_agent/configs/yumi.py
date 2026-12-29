@@ -56,10 +56,39 @@ GRIPPER_STROKE_M = 0.025
 GRIPPER_SPEED_M_S = 0.025
 # Effort max au point de prise, en newtons
 GRIPPER_FORCE_N = 20.0
+# Gains du suivi de position des pinces.
+GRIPPER_STIFFNESS = 2000.0 # Raideur linéaire (N/m)
+GRIPPER_DAMPING = 50.0  # Amortissement linéaire (N.s/m)
 # Sous cet écart, l'ordre g_MoveTo ne déplace pas la pince. D'après le manuel ABB.
 GRIPPER_MIN_MOVE_M = 0.0002
 # Milieu des deux doigts, dans le repère de la base de la pince, en mètres.
 GRIPPER_CENTER_OFFSET_M = (0.0, 0.0, 0.115)
+
+# Accélération articulaire maximale autorisée par la courbe, en rad/s^2.
+MAX_JOINT_ACCEL_RAD_S2 = 15.0
+
+# Paramètres du controleur EGM de l'IRC5 identifiés avec les essais réels.
+# Les intervalles servent à la randomisation pour le RL.
+EGM_DELAY_STEPS_NOMINAL = 10  # Retard pur en pas de 4 ms.
+EGM_DELAY_STEPS_RANGE = (9, 11)
+EGM_INTER_ARM_OFFSET_STEPS = 1  # Décalage max entre les deux bras en pas de 4 ms.
+EGM_KP_NOMINAL = 5.8  # Gain proportionnel de position (s^-1).
+EGM_KP_RANGE = (5.2, 6.5)
+EGM_TAU_V_NOMINAL_S = 0.021  # Constante de temps du filtre vitesse (s).
+EGM_TAU_V_RANGE_S = (0.018, 0.026)
+EGM_K_FF_NOMINAL = 1.15  # Facteur de précommande vitesse speedRef (sans unité).
+EGM_K_FF_RANGE = (1.12, 1.18)
+
+# Paramètres des pinces SmartGripper mesurée.
+GRIPPER_BIAS_NOMINAL_M = 0.00045  # Dépassement directionnel sur grand déplacement (m).
+GRIPPER_BIAS_RANGE_M = (0.0, 0.0006)
+GRIPPER_BIAS_FULL_MOVE_M = 0.005  # Valeur à partir de laquelle le dépassement est max (m).
+GRIPPER_CMD_DELAY_STEPS_NOMINAL = 30  # Latence de commande (pas de 4 ms).
+GRIPPER_CMD_DELAY_STEPS_RANGE = (15, 50)
+GRIPPER_SPEED_RANGE_M_S = (0.023, 0.028)  # Plage de vitesse d'un doigt (m/s).
+GRIPPER_OBS_PERIOD_STEPS_NOMINAL = 48  # Période du retour de postion par RWS (pas de 4 ms, ~5 Hz).
+GRIPPER_OBS_PERIOD_STEPS_RANGE = (40, 56)
+GRIPPER_FEEDBACK_RES_M = 0.0001  # Résolution du retour de position (mm).
 
 # Posture de référence, en radians, dans l'ordre cinématique : axe 1, 2, 7, 3, 4, 5, 6.
 # Le bras gauche pose le centre vers x = 0,32 m, y = 0,25 m, z = 0,25 m dans la base.
@@ -104,9 +133,6 @@ def apply_gravity_compensation(robot, joint_ids: list[int] | None = None) -> Non
 
 def load_articulation(prim_path: str) -> ArticulationCfg:
     """Configuration du robot pour la scène.
-
-    Les bras suivent l'angle visé avec les gains POSITION_STIFFNESS et POSITION_DAMPING.
-    Les pinces gardent la raideur du fichier USD. Leur vitesse et leur effort sont ceux du manuel ABB.
     L'auto-collision est activée ici.
 
     Args:
@@ -134,8 +160,8 @@ def load_articulation(prim_path: str) -> ArticulationCfg:
             ),
             "grippers": ImplicitActuatorCfg(
                 joint_names_expr=["gripper_.*"],
-                stiffness=None,
-                damping=None,
+                stiffness=GRIPPER_STIFFNESS,
+                damping=GRIPPER_DAMPING,
                 joint_velocity_limit=GRIPPER_SPEED_M_S,
                 joint_effort_limit=GRIPPER_FORCE_N,
             ),

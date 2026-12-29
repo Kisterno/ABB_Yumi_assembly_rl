@@ -25,10 +25,8 @@ from isaaclab.utils import configclass
 from configs.yumi import (
     LEFT_ARM_JOINTS,
     LEFT_GRIPPER_BODY,
-    LEFT_GRIPPER_JOINTS,
     RIGHT_ARM_JOINTS,
     RIGHT_GRIPPER_BODY,
-    RIGHT_GRIPPER_JOINTS,
     load_articulation,
 )
 from envs.arm_order import ArmOrderActionCfg
@@ -60,21 +58,19 @@ def center_in_base(env, asset_cfg: SceneEntityCfg) -> torch.Tensor:
     return torch.cat((position, orientation), dim=-1)
 
 
-def gripper_opening(env, asset_cfg: SceneEntityCfg) -> torch.Tensor:
-    """Ouverture réelle d'un doigt de la pince, en mètres.
+def gripper_opening(env, side: str) -> torch.Tensor:
+    """Ouverture observée d'une pince, en mètres.
 
-    Les deux doigts reçoivent la même consigne.
+    Lit le retour simulé par `GripperCommand` (moyenne des deux doigts, à 5 Hz et résolution de 0,1 mm).
 
     Args:
-        env: Environnement
-        asset_cfg: Robot et doigt de la pince.
+        env: Environnement.
+        side: "left" ou "right".
 
     Returns:
         Tensor (environnements, 1), en mètres.
     """
-    robot = env.scene[asset_cfg.name]
-    joint_index = int(asset_cfg.joint_ids[0])
-    return robot.data.joint_pos.torch[:, joint_index : joint_index + 1]
+    return env.action_manager.get_term("order").observed_opening(side)
 
 
 @configclass
@@ -128,11 +124,11 @@ class ObservationsCfg:
         )
         left_opening = ObsTerm(
             func=gripper_opening,
-            params={"asset_cfg": SceneEntityCfg("robot", joint_names=[LEFT_GRIPPER_JOINTS[0]])},
+            params={"side": "left"},
         )
         right_opening = ObsTerm(
             func=gripper_opening,
-            params={"asset_cfg": SceneEntityCfg("robot", joint_names=[RIGHT_GRIPPER_JOINTS[0]])},
+            params={"side": "right"},
         )
         arm_joint_pos = ObsTerm(
             func=joint_pos_rel,

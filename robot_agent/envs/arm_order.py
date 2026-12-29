@@ -6,8 +6,9 @@ Chaque bras a son ordre : le centre de la pince visé, son orientation, la vites
 
 Quand le point, l'orientation ou la vitesse d'un bras change, posture.py calcule la cinématique inverse,
 puis trajectory.py crée la courbe de mouvement qui y mène.
-L'ouverture des pinces est une seule course pour les deux doigts.
-Elle avance au plus à 25 mm/s, et un écart inférieur à 0,2 mm est ignoré. Elle ne relance pas l'IK.
+À chaque pas de 4 ms, egm.py filtre cette courbe avec la dynamique mesurée du contrôleur IRC5
+(retard pur, gain proportionnel, précommande vitesse et filtre passe-bas).
+L'ouverture des pinces est gérée par gripper.py.
 Si l'IK rate la cible, on récupère la posture la plus proche trouvée.
 """
 
@@ -17,9 +18,8 @@ from isaaclab.managers import SceneEntityCfg
 from isaaclab.utils import configclass
 
 from configs.yumi import (
+    EGM_DELAY_STEPS_RANGE,
     GRIPPER_CENTER_OFFSET_M,
-    GRIPPER_MIN_MOVE_M,
-    GRIPPER_SPEED_M_S,
     GRIPPER_STROKE_M,
     LEFT_ARM_JOINTS,
     LEFT_GRIPPER_BODY,
@@ -29,6 +29,8 @@ from configs.yumi import (
     RIGHT_GRIPPER_JOINTS,
     apply_gravity_compensation,
 )
+from envs.egm import EgmController
+from envs.gripper import GripperCommand
 from envs.posture import aim_arm, center_pose, make_ik, pose_gap
 from envs.trajectory import MIN_CARTESIAN_SPEED, JointCommand
 
@@ -55,9 +57,9 @@ WORKSPACE_MAX_M = (0.84, 0.70, 0.55)
 class ArmOrderAction(ActionTerm):
     """Réception et traitement des ordres des deux bras.
 
-    Chaque bras a sa courbe (JointCommand) et son contrôleur IK.
-    Le contrôleur IK est créé ici, une ligne par environnement (voir `make_ik`).
-    Les courbes sont lues à chaque pas de 4 ms.
+    Chaque bras a sa courbe (`JointCommand`), son contrôleur EGM (`EgmController`),
+    sa pince (`GripperCommand`) et son contrôleur IK (`make_ik`).
+    Les courbes, l'EGM et les pinces se mettent à jour à chaque pas de 4 ms.
     Si l'ordre d'un bras n'a pas changé, il garde sa courbe.
     """
 
@@ -70,13 +72,16 @@ class ArmOrderAction(ActionTerm):
         self._arm_ids = self._left_ids + self._right_ids
         self._left_gripper_ids = _joint_ids(env, LEFT_GRIPPER_JOINTS)
         self._right_gripper_ids = _joint_ids(env, RIGHT_GRIPPER_JOINTS)
-        # Course des pinces actuelles, et course visée après le seuil de 0,2 mm. Une valeur par environnement.
-        self._left_opening = torch.zeros(self.num_envs, device=self.device)
-        self._right_opening = torch.zeros(self.num_envs, device=self.device)
-        self._left_goal = torch.zeros(self.num_envs, device=self.device)
-        self._right_goal = torch.zeros(self.num_envs, device=self.device)
         self._left = _curve(self._asset, self._left_ids)
         self._right = _curve(self._asset, self._right_ids)
+        self._left_egm = _egm(self._asset, self._left_ids, self._env.physics_dt, cfg.randomize_dynamics)
+        self._right_egm = _egm(self._asset, self._right_ids, self._env.physics_dt, cfg.randomize_dynamics)
+        self._left_gripper = GripperCommand(
+            self._gripper_measured(self._left_gripper_ids), dt=self._env.physics_dt, randomize=cfg.randomize_dynamics
+        )
+        self._right_gripper = GripperCommand(
+            self._gripper_measured(self._right_gripper_ids), dt=self._env.physics_dt, randomize=cfg.randomize_dynamics
+        )
         self._left_ik, self._left_command = make_ik(self.num_envs, self.device)
         self._right_ik, self._right_command = make_ik(self.num_envs, self.device)
         # Horloge de l'épisode, une par environnement, remise à 0 au reset. Les courbes sont lues sur cette horloge.
@@ -118,56 +123,54 @@ class ArmOrderAction(ActionTerm):
         """
         return torch.stack((self._left_missed, self._right_missed), dim=-1)
 
+    def observed_opening(self, side: str) -> torch.Tensor:
+        """Ouverture observée d'une pince en mètres (moyenne des deux doigts, retardée et quantifiée).
+
+        Args:
+            side: "left" ou "right".
+
+        Returns:
+            Tensor (environnements, 1), en mètres.
+        """
+        if side == "left":
+            return self._left_gripper.observed_opening
+        if side == "right":
+            return self._right_gripper.observed_opening
+        raise ValueError(f"Côté de pince inconnu : {side}")
+
     def process_actions(self, actions: torch.Tensor):
         """Reçoit et traite les vecteurs d'action des deux bras (toutes les 100 ms).
 
         Un bras n'est recalculé (IK puis courbe) que si sa cible, son orientation ou sa vitesse a changé,
-        ou si le bras mesuré a quitté la consigne déjà envoyée aux moteurs (contact, obstacle, etc.).
-        L'ouverture des pinces est appliquée à part, à chaque pas de physique.
+        ou si le bras mesuré a quitté la position attendue par le contrôleur EGM (contact, obstacle).
+        L'ouverture des pinces est confiée à `GripperCommand` et appliquée à chaque pas de physique.
 
         Args:
             actions: Vecteurs d'action de tous les environnements, forme (environnements, ORDER_DIM).
         """
         scaled = self._scale_actions(actions)
-        left_changed = self._motion_changed(scaled, 0) | self._left.off_command(
-            self._time, self._asset.data.joint_pos.torch[:, self._left_ids]
-        )
-        right_changed = self._motion_changed(scaled, ARM_ORDER_DIM) | self._right.off_command(
-            self._time, self._asset.data.joint_pos.torch[:, self._right_ids]
-        )
+        left_measured = self._asset.data.joint_pos.torch[:, self._left_ids]
+        right_measured = self._asset.data.joint_pos.torch[:, self._right_ids]
+        left_off = self._left.off_command(self._time, left_measured, self._left_egm.positions)
+        right_off = self._right.off_command(self._time, right_measured, self._right_egm.positions)
+        left_changed = self._motion_changed(scaled, 0) | left_off
+        right_changed = self._motion_changed(scaled, ARM_ORDER_DIM) | right_off
         self._raw = actions.clone()
         self._processed = scaled
         self._fresh[left_changed | right_changed] = False
-        # 0 à 25 mm par doigt.
-        left_requested = self._processed[:, OPENING_INDEX]
-        right_requested = self._processed[:, ARM_ORDER_DIM + OPENING_INDEX]
-        # La pince réelle ignore un ordre à moins de 0,2 mm de la course déjà visée.
-        left_goal = torch.where(
-            (left_requested - self._left_goal).abs() >= GRIPPER_MIN_MOVE_M,
-            left_requested,
-            self._left_goal,
+        self._left_gripper.set_target(self._processed[:, OPENING_INDEX])
+        self._right_gripper.set_target(self._processed[:, ARM_ORDER_DIM + OPENING_INDEX])
+
+        left_off_ids = left_off.nonzero(as_tuple=False).reshape(-1)
+        right_off_ids = right_off.nonzero(as_tuple=False).reshape(-1)
+        self._left_egm.sync(
+            left_off_ids, left_measured[left_off_ids], self._asset.data.joint_vel.torch[left_off_ids][:, self._left_ids]
         )
-        right_goal = torch.where(
-            (right_requested - self._right_goal).abs() >= GRIPPER_MIN_MOVE_M,
-            right_requested,
-            self._right_goal,
+        self._right_egm.sync(
+            right_off_ids,
+            right_measured[right_off_ids],
+            self._asset.data.joint_vel.torch[right_off_ids][:, self._right_ids],
         )
-        # Si le doigt mesuré traverse la course visée, on reprend la course mesurée. 
-        # Tant que l'ordre reste du même côté de la mesure, la consigne peut la dépasser.
-        measured_left = self._asset.data.joint_pos.torch[:, self._left_gripper_ids[0]]
-        self._left_opening = torch.where(
-            (self._left_opening - measured_left) * (left_goal - measured_left) < 0, 
-            measured_left, 
-            self._left_opening
-        )
-        measured_right = self._asset.data.joint_pos.torch[:, self._right_gripper_ids[0]]
-        self._right_opening = torch.where(
-            (self._right_opening - measured_right) * (right_goal - measured_right) < 0, 
-            measured_right, 
-            self._right_opening
-        )
-        self._left_goal = left_goal
-        self._right_goal = right_goal
         self._send(
             left_changed.nonzero(as_tuple=False).reshape(-1),
             self._left,
@@ -177,6 +180,7 @@ class ArmOrderAction(ActionTerm):
             self._left_command,
             self._processed,
             0,
+            self._left_egm.positions,
         )
         self._send(
             right_changed.nonzero(as_tuple=False).reshape(-1),
@@ -187,33 +191,34 @@ class ArmOrderAction(ActionTerm):
             self._right_command,
             self._processed,
             ARM_ORDER_DIM,
+            self._right_egm.positions,
         )
 
     def apply_actions(self):
         """Applique les angles, les vitesses et l'ouverture des pinces pour ce pas de physique (4 ms).
 
-        La vitesse évite que l'asservissement (dans la simulation) freine le bras, et sert de précommande
-        `speedRef` sur la Jetson pour l'EGM.
-        La compensation de poids est appliquée aux bras (voir configs/yumi.py),
-        puis un pas de temps de physique est ajouté à l'horloge.
+        La courbe fournit la consigne 250 Hz (`q_cmd`, `speedRef`) que `EgmController` filtre
+        avant de l'envoyer à PhysX. La compensation de poids est appliquée aux bras (configs/yumi.py),
+        puis un pas de physique est ajouté à l'horloge.
         """
-        left_position, left_velocity = self._left.command_at(self._time)
-        right_position, right_velocity = self._right.command_at(self._time)
+        left_position, left_velocity = self._left_egm.step(*self._left.command_at(self._time))
+        right_position, right_velocity = self._right_egm.step(*self._right.command_at(self._time))
         self._asset.actuators.target_command.set_position_index(value=left_position, joint_ids=self._left_ids)
         self._asset.actuators.target_command.set_velocity_index(value=left_velocity, joint_ids=self._left_ids)
         self._asset.actuators.target_command.set_position_index(value=right_position, joint_ids=self._right_ids)
         self._asset.actuators.target_command.set_velocity_index(value=right_velocity, joint_ids=self._right_ids)
-        self._left_opening = self._approach(self._left_opening, self._left_goal)
-        self._right_opening = self._approach(self._right_opening, self._right_goal)
-        self._command_gripper(self._left_gripper_ids, self._left_opening)
-        self._command_gripper(self._right_gripper_ids, self._right_opening)
+        self._command_gripper(self._left_gripper_ids, self._left_gripper.step(self._gripper_measured(self._left_gripper_ids)))
+        self._command_gripper(
+            self._right_gripper_ids, self._right_gripper.step(self._gripper_measured(self._right_gripper_ids))
+        )
         apply_gravity_compensation(self._asset, self._arm_ids)
         self._time += self._env.physics_dt
 
     def reset(self, env_ids=None) -> None:
-        """Remet à zéro l'horloge et les réinitialise les courbes des environnements.
+        """Remet à zéro l'horloge et réinitialise les courbes, l'EGM et les pinces.
 
-        Chaque bras prend sa posture de départ, à l'arrêt.
+        Chaque bras prend sa posture de départ, à l'arrêt. Un retard EGM de base est choisi aléatoirement
+        pour chaque environnement et partagé entre les deux bras (plus un léger décalage inter-bras).
 
         Args:
             env_ids: Ids des environnements. Tous si absent.
@@ -224,14 +229,21 @@ class ArmOrderAction(ActionTerm):
         self._left_missed[ids] = False
         self._right_missed[ids] = False
         joints = self._asset.data.joint_pos.torch
-        self._left.reset(ids, joints[ids][:, self._left_ids])
-        self._right.reset(ids, joints[ids][:, self._right_ids])
-        left_open = joints[ids, self._left_gripper_ids[0]]
-        right_open = joints[ids, self._right_gripper_ids[0]]
-        self._left_opening[ids] = left_open
-        self._right_opening[ids] = right_open
-        self._left_goal[ids] = left_open
-        self._right_goal[ids] = right_open
+        left_joints = joints[ids][:, self._left_ids]
+        right_joints = joints[ids][:, self._right_ids]
+        self._left.reset(ids, left_joints)
+        self._right.reset(ids, right_joints)
+        base_delay = None
+        if self.cfg.randomize_dynamics:
+            base_delay = torch.randint(
+                EGM_DELAY_STEPS_RANGE[0], EGM_DELAY_STEPS_RANGE[1] + 1, (ids.shape[0],), device=self.device
+            )
+        self._left_egm.reset(ids, left_joints, base_delay)
+        self._right_egm.reset(ids, right_joints, base_delay)
+        left_open = self._gripper_measured(self._left_gripper_ids)[ids]
+        right_open = self._gripper_measured(self._right_gripper_ids)[ids]
+        self._left_gripper.reset(ids, left_open)
+        self._right_gripper.reset(ids, right_open)
         self._raw[ids, OPENING_INDEX] = left_open
         self._raw[ids, ARM_ORDER_DIM + OPENING_INDEX] = right_open
         self._processed[ids, OPENING_INDEX] = left_open
@@ -286,18 +298,13 @@ class ArmOrderAction(ActionTerm):
                 scaled[:, start + 8] = scaled[:, start + 8].clamp(0.0, GRIPPER_STROKE_M)
         return scaled
 
-    def _approach(self, opening: torch.Tensor, goal: torch.Tensor) -> torch.Tensor:
-        """Déplace la pince vers la course visée, sans dépasser 25 mm/s.
+    def _gripper_measured(self, joint_ids: list[int]) -> torch.Tensor:
+        """Moyenne mesurée des deux doigts d'une pince en mètres.
 
-        Args:
-            opening: Course actuelle, en mètres, une valeur par environnement.
-            goal: Course visée, en mètres.
-
-        Returns:
-            Course atteinte après ce pas de physique, en mètres.
+        La pince réelle a un seul encodeur commun aux deux doigts.
+        Prendre la moyenne supprime l'asymétrie si un doigt touche un obstacle avant l'autre.
         """
-        step = GRIPPER_SPEED_M_S * self._env.physics_dt
-        return opening + (goal - opening).clamp(-step, step)
+        return self._asset.data.joint_pos.torch[:, joint_ids].mean(dim=-1)
 
     def _command_gripper(self, joint_ids: list[int], opening: torch.Tensor) -> None:
         """Envoie la même course aux deux doigts d'une pince.
@@ -319,6 +326,7 @@ class ArmOrderAction(ActionTerm):
         command: torch.Tensor,
         actions: torch.Tensor,
         start: int,
+        expected_positions: torch.Tensor | None = None,
     ):
         """Lance l'ordre d'un bras : IK vers le point, puis nouvelle courbe.
 
@@ -333,6 +341,7 @@ class ArmOrderAction(ActionTerm):
             command: Tableau des cibles. Cet ordre est écrit au début, les autres lignes restent vides.
             actions: Ordres de tous les environnements.
             start: Indice de la première valeur de ce bras dans le vecteur d'action.
+            expected_positions: Position attendue du contrôleur EGM en rad, ou None.
         """
         if ids.numel() == 0:
             return
@@ -345,6 +354,7 @@ class ArmOrderAction(ActionTerm):
         posture, reached = aim_arm(self._asset, body_index, joint_ids, point, orientation, ids, ik, command)
         missed = self._left_missed if start == 0 else self._right_missed
         missed[ids] = ~reached
+        expected = None if expected_positions is None else expected_positions[ids]
         curve.update_target(
             self._time[ids],
             posture,
@@ -353,6 +363,7 @@ class ArmOrderAction(ActionTerm):
             ids,
             actual_positions=self._asset.data.joint_pos.torch[ids][:, joint_ids],
             actual_velocities=self._asset.data.joint_vel.torch[ids][:, joint_ids],
+            expected_positions=expected,
         )
 
 
@@ -364,6 +375,8 @@ class ArmOrderActionCfg(ActionTermCfg):
     normalize_actions: bool = False
     # Vitesse cartésienne maximale du centre des pinces, en m/s.
     max_cartesian_speed: float = 0.15
+    # Active la randomisation par épisode des paramètres EGM et pinces.
+    randomize_dynamics: bool = True
 
 
 def _arm(env, joint_names: list[str], body_name: str) -> tuple[list[int], int]:
@@ -399,6 +412,21 @@ def _curve(robot, joint_ids: list[int]) -> JointCommand:
     joints = robot.data.joint_pos.torch[:, joint_ids].clone()
     limits = robot.data.joint_vel_limits.torch[:, joint_ids]
     return JointCommand(joints, limits)
+
+
+def _egm(robot, joint_ids: list[int], dt: float, randomize: bool) -> EgmController:
+    """Crée le modèle EGM d'un bras (voir envs/egm.py).
+
+    Args:
+        robot: Robot simulé.
+        joint_ids: Indices des axes du bras.
+        dt: Pas de physique en secondes.
+        randomize: Si vrai, choisi aléatoirement les paramètres EGM à chaque reset.
+    """
+    joints = robot.data.joint_pos.torch[:, joint_ids].clone()
+    pos_limits = robot.data.soft_joint_pos_limits.torch[:, joint_ids]
+    vel_limits = robot.data.joint_vel_limits.torch[:, joint_ids]
+    return EgmController(joints, pos_limits, vel_limits, dt=dt, randomize=randomize)
 
 
 def _ids(env_ids, count: int, device) -> torch.Tensor:

@@ -10,24 +10,21 @@ Elle peut changer de direction à tout moment sans avoir besoin de s'arrêter.
 Pour éviter de dépasser la vitesse max de chaque axe, on calcule plusieurs durées possibles 
 et on prend la plus courte ayant un pic de vitesse sous la vitesse max.
 
-Retard réseau. Sur le robot réel, un filtre retarde les consignes de 10 à 20 ms.
-En simulation, chaque environnement tire 12, 16 ou 20 ms à chaque épisode,
-pour que l'agent s'entraîne avec ce retard.
 
-Si les angles mesurés s'écartent de la consigne déjà envoyée (contact, obstacle),
+Si les angles mesurés s'écartent de la position attendue (contact, obstacle),
 la courbe suivante repart de ces angles mesurés au lieu de la courbe théorique.
 """
 
+import math
+
 import torch
+
+from configs.yumi import MAX_JOINT_ACCEL_RAD_S2
 
 # Découpage des trajectoires en segments de 4 ms (250 Hz).
 COMMAND_RATE_HZ = 250.0
 COMMAND_PERIOD_S = 1.0 / COMMAND_RATE_HZ
 
-# Retard réseau simulé, en nombre de pas de 4 ms. 3, 4 et 5 pas font 12, 16 et 20 ms :
-# ce sont les trois valeurs de la plage réelle (10 à 20 ms) qui tombent sur le pas de 4 ms.
-MIN_DELAY_STEPS = 3
-MAX_DELAY_STEPS = 5
 # Évite qu'une erreur d'arrondi fasse lire le pas précédent quand l'instant tombe juste sur un pas.
 TICK_GUARD = 1e-6
 
@@ -35,8 +32,10 @@ TICK_GUARD = 1e-6
 REST_SPEED = 1e-5
 REST_ACCELERATION = 1e-4
 
-# Si le bras est initialement à l'arrêt, le pic de vitesse vaut exactement 15/8 du déplacement divisé par la durée.
+# Si le bras est initialement à l'arrêt, le pic de vitesse vaut 15/8 * |delta| / T
+# et le pic d'accélération vaut (10 / sqrt(3)) * |delta| / T^2.
 REST_PEAK_FACTOR = 15.0 / 8.0
+REST_ACCEL_FACTOR = 10.0 / math.sqrt(3.0)
 # Écart d'angle, en radians, au-delà duquel le bras mesuré a quitté la consigne déjà envoyée aux moteurs.
 SYNC_POSITION_TOLERANCE_RAD = 0.05
 # Si le bras est déjà en mouvement, la formule exacte ne s'applique plus.
@@ -55,33 +54,25 @@ class JointCommand:
     """Courbes des angles moteurs d'un bras, une courbe par environnement.
 
     Chaque courbe est un polynôme de degré 5 par axe. `update_target` en crée une
-    nouvelle quand un ordre arrive, et `command_at` donne l'angle et la vitesse à envoyer aux moteurs.
-
-    Pourquoi deux courbes sont gardées (la courante et la précédente) : à cause du retard
-    réseau, les moteurs lisent la courbe avec 12 à 20 ms de retard. Juste après un nouvel
-    ordre, ils suivent donc encore l'ancienne courbe.
-    Limite : une seule courbe précédente est gardée. C'est suffisant tant que deux ordres
-    sont séparés de plus que le retard, ce qui est le cas avec un agent à 10 Hz.
+    nouvelle quand un ordre arrive, et `command_at` donne l'angle et la vitesse à envoyer
+    au contrôleur EGM (ou à `EgmController` en simulation).
     """
 
     def __init__(
         self,
         initial_positions: torch.Tensor,
         velocity_limits: torch.Tensor,
-        simulate_network_delay: bool = True,
     ):
         """Crée les courbes, toutes à l'arrêt sur la posture de départ.
 
         Args:
             initial_positions: Angles de départ en rad, forme (environnements, axes).
             velocity_limits: Vitesse max de chaque axe en rad/s, forme (environnements, axes).
-            simulate_network_delay: Si faux, le retard réseau vaut zéro. (Utile pour la Jetson)
         """
         self.device = initial_positions.device
         self.dtype = initial_positions.dtype
         self.num_envs = initial_positions.shape[0]
         self.num_dofs = initial_positions.shape[1]
-        self.simulate_delay = simulate_network_delay
 
         limits = velocity_limits.to(device=self.device, dtype=self.dtype)
         if limits.shape != (self.num_envs, self.num_dofs):
@@ -93,13 +84,6 @@ class JointCommand:
         self.target_pos = torch.zeros_like(initial_positions)
         self.duration = torch.zeros((self.num_envs, 1), device=self.device, dtype=self.dtype)
         self.coeffs = torch.zeros((self.num_envs, 6, self.num_dofs), device=self.device, dtype=self.dtype)
-        # Courbe précédente, que les moteurs suivent encore pendant le retard réseau.
-        self.prev_start_time = torch.zeros_like(self.start_time)
-        self.prev_coeffs = torch.zeros_like(self.coeffs)
-        self.prev_duration = torch.zeros_like(self.duration)
-        self.prev_target_pos = torch.zeros_like(initial_positions)
-        # Retard réseau de chaque environnement, en pas de 4 ms.
-        self.delay_steps = torch.zeros((self.num_envs, 1), device=self.device, dtype=torch.long)
         self._hold(torch.arange(self.num_envs, device=self.device), initial_positions)
 
     def update_target(
@@ -111,11 +95,13 @@ class JointCommand:
         env_ids: torch.Tensor | None = None,
         actual_positions: torch.Tensor | None = None,
         actual_velocities: torch.Tensor | None = None,
+        expected_positions: torch.Tensor | None = None,
     ):
         """Crée la courbe vers la prochaine posture, en repartant de la vitesse et de l'accélération en cours.
 
         La durée est choisie par `_fit_duration`. Si `actual_positions` est donné et qu'un axe
-        s'est écarté de la consigne déjà envoyée aux moteurs, le départ reprend cet état mesuré.
+        s'est écarté de la position attendue (`expected_positions`, ou la courbe si absent),
+        le départ reprend cet état mesuré.
 
         Args:
             current_time: Instant de l'ordre en secondes. Un nombre, ou une colonne avec une valeur par environnement.
@@ -125,6 +111,7 @@ class JointCommand:
             env_ids: Environnements qui reçoivent l'ordre. Tous si absent.
             actual_positions: Angles mesurés en rad, une ligne par environnement. Absents, la courbe reste théorique.
             actual_velocities: Vitesses mesurées en rad/s, même forme. Absentes, un écart remet la vitesse à zéro.
+            expected_positions: Position attendue côté contrôleur EGM en rad, même forme.
 
         Raises:
             ValueError: Si le nombre de lignes de la cible, de la distance, de la vitesse ou de l'état mesuré ne correspond pas.
@@ -141,12 +128,9 @@ class JointCommand:
         now = torch.as_tensor(current_time, device=self.device, dtype=self.dtype)
         pos, vel, acc = self._evaluate(now, ids)
         if actual_positions is not None:
-            pos, vel, acc = self._follow_measured(now, ids, pos, vel, acc, actual_positions, actual_velocities)
-        # L'ancienne courbe est gardée car les moteurs la suivent encore pendant le retard.
-        self.prev_start_time[ids] = self.start_time[ids]
-        self.prev_coeffs[ids] = self.coeffs[ids]
-        self.prev_duration[ids] = self.duration[ids]
-        self.prev_target_pos[ids] = self.target_pos[ids]
+            pos, vel, acc = self._follow_measured(
+                now, ids, pos, vel, acc, actual_positions, actual_velocities, expected_positions
+            )
 
         # Une valeur par environnement, en colonne, pour calculer la durée minimale.
         count = ids.shape[0]
@@ -166,7 +150,7 @@ class JointCommand:
     def reset(self, env_ids: torch.Tensor, initial_positions: torch.Tensor):
         """Efface la courbe des environnements relancés.
 
-        Chaque bras tient sa posture de départ, à l'arrêt, avec un nouveau retard réseau tiré au hasard.
+        Chaque bras tient sa posture de départ, à l'arrêt.
 
         Args:
             env_ids: Environnements relancés.
@@ -183,12 +167,10 @@ class JointCommand:
             raise ValueError("La posture de départ doit avoir une ligne par environnement relancé.")
         self._hold(ids, positions)
 
-    def command_at(self, current_time: float) -> tuple[torch.Tensor, torch.Tensor]:
-        """Angle et vitesse des moteurs à cet instant.
+    def command_at(self, current_time: float | torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Angle et vitesse de la courbe au dernier pas de 4 ms atteint.
 
-        La courbe est lue au dernier pas de 4 ms atteint, reculé du retard réseau de chaque environnement.
-        La vitesse sert à l'asservissement de la simulation et à la précommande `speedRef` envoyée
-        par la Jetson à l'EGM pour supprimer le traînage de position.
+        La vitesse sert de précommande `speedRef` envoyée à l'EGM (réel ou simulé).
 
         Args:
             current_time: Instant en secondes, un nombre ou une colonne avec une valeur par environnement.
@@ -200,7 +182,7 @@ class JointCommand:
         return pos, vel
 
     def state_at(self, current_time: float) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """TEST : position, vitesse et accélération de la courbe à cet instant, sans retard réseau.
+        """TEST : position, vitesse et accélération de la courbe à cet instant.
 
         C'est ce que reprend un nouvel ordre. Seul le script de contrôle
         scripts/tempo/aller_a_un_point.py l'appelle, pour le comparer à la courbe créée ensuite.
@@ -209,11 +191,10 @@ class JointCommand:
         return self._evaluate(now, self._ids(None))
 
     def sample(self, current_time: float) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """TEST : position, vitesse et accélération du polynôme en cours, sans retard réseau.
+        """TEST : position, vitesse et accélération du polynôme en cours.
 
-        Contrairement à `_evaluate`, ne s'arrête pas à la fin de la courbe : le polynôme continue
-        et ne bascule pas sur l'ancienne courbe. Seul le script de contrôle
-        scripts/tempo/aller_a_un_point.py l'appelle, pour vérifier le polynôme lui-même.
+        Contrairement à `_evaluate`, ne s'arrête pas à la fin de la courbe : le polynôme continue.
+        Seul le script de contrôle scripts/tempo/aller_a_un_point.py l'appelle, pour vérifier le polynôme lui-même.
         """
         elapsed = torch.as_tensor(current_time, device=self.device, dtype=self.dtype) - self.start_time
         t1 = elapsed
@@ -244,28 +225,17 @@ class JointCommand:
         )
         return pos, vel, acc
 
-    def _tick_time(self, current_time: float) -> torch.Tensor:
-        """Instant lu par les moteurs : le dernier pas de 4 ms atteint, reculé du retard réseau.
+    def _tick_time(self, current_time: float | torch.Tensor) -> torch.Tensor:
+        """Dernier pas de 4 ms atteint.
 
         Le calcul se fait en float64 pour que l'arrondi ne fasse pas sauter un pas.
         """
         now = torch.as_tensor(current_time, device=self.device, dtype=torch.float64)
         index = torch.floor(now * COMMAND_RATE_HZ + TICK_GUARD)
-        return ((index - self.delay_steps) / COMMAND_RATE_HZ).to(dtype=self.dtype)
-
-    def _draw_delay(self, count: int) -> torch.Tensor:
-        """Tire au hasard le retard réseau de chaque environnement : 3, 4 ou 5 pas de 4 ms (12, 16 ou 20 ms).
-
-        Vaut zéro si la simulation du retard est désactivée.
-        """
-        if not self.simulate_delay:
-            return torch.zeros((count, 1), device=self.device, dtype=torch.long)
-        return torch.randint(MIN_DELAY_STEPS, MAX_DELAY_STEPS + 1, (count, 1), device=self.device)
+        return (index / COMMAND_RATE_HZ).to(dtype=self.dtype)
 
     def _hold(self, ids: torch.Tensor, positions: torch.Tensor):
-        """Fige les environnements choisis sur ces angles : courbe constante, à l'arrêt, sans mémoire du mouvement précédent.
-
-        Tire aussi un nouveau retard réseau, donc le retard change à chaque épisode.
+        """Fige les environnements choisis sur ces angles : courbe constante, à l'arrêt.
 
         Args:
             ids: Environnements concernés.
@@ -276,18 +246,22 @@ class JointCommand:
         self.duration[ids] = COMMAND_PERIOD_S
         self.coeffs[ids] = 0
         self.coeffs[ids, 0, :] = positions
-        self.prev_start_time[ids] = 0
-        self.prev_coeffs[ids] = self.coeffs[ids]
-        self.prev_duration[ids] = self.duration[ids]
-        self.prev_target_pos[ids] = positions
-        self.delay_steps[ids] = self._draw_delay(ids.shape[0])
 
-    def off_command(self, current_time: float | torch.Tensor, measured_positions: torch.Tensor) -> torch.Tensor:
-        """Vrai si le bras mesuré a quitté la consigne déjà envoyée aux moteurs.
+    def off_command(
+        self,
+        current_time: float | torch.Tensor,
+        measured_positions: torch.Tensor,
+        expected_positions: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        """Vrai si le bras mesuré a quitté la position attendue (contact, obstacle).
+
+        En simulation, l'appelant fournit la position produite par `EgmController` : le retard
+        normal de l'EGM ne déclenche ainsi jamais de fausse détection.
 
         Args:
             current_time: Instant en secondes, un nombre ou une colonne par environnement.
             measured_positions: Angles mesurés en rad, forme (environnements, axes).
+            expected_positions: Position attendue en rad, forme (environnements, axes).
 
         Returns:
             Masque booléen, un booléen par environnement.
@@ -298,8 +272,13 @@ class JointCommand:
         measured = measured_positions.to(device=self.device, dtype=self.dtype)
         if measured.shape != (self.num_envs, self.num_dofs):
             raise ValueError("Les angles mesurés doivent avoir une ligne par environnement.")
-        commanded, _, _ = self._evaluate(self._tick_time(current_time), self._ids(None))
-        return (measured - commanded).abs().amax(dim=-1) > SYNC_POSITION_TOLERANCE_RAD
+        if expected_positions is None:
+            expected, _, _ = self._evaluate(self._tick_time(current_time), self._ids(None))
+        else:
+            expected = expected_positions.to(device=self.device, dtype=self.dtype)
+            if expected.shape != (self.num_envs, self.num_dofs):
+                raise ValueError("La position attendue doit avoir une ligne par environnement.")
+        return (measured - expected).abs().amax(dim=-1) > SYNC_POSITION_TOLERANCE_RAD
 
     def _follow_measured(
         self,
@@ -310,8 +289,9 @@ class JointCommand:
         acc: torch.Tensor,
         actual_positions: torch.Tensor,
         actual_velocities: torch.Tensor | None,
+        expected_positions: torch.Tensor | None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """En cas d'écart entre la consigne et les angles mesurés, remplace l'état de départ par la mesure.
+        """En cas d'écart entre la position attendue et les angles mesurés, remplace l'état de départ par la mesure.
 
         On ne peut pas mesurer l'accélération fidèlement, donc un écart la remet à zéro.
         Sans écart, la position, la vitesse et l'accélération de la courbe sont conservées.
@@ -324,6 +304,7 @@ class JointCommand:
             acc: Accélérations actuelles de la courbe, en rad/s^2.
             actual_positions: Angles mesurés, en rad.
             actual_velocities: Vitesses mesurées, en rad/s. Absentes, un écart remet la vitesse à zéro.
+            expected_positions: Position attendue côté contrôleur EGM en rad, même forme, ou None.
 
         Returns:
             Position, vitesse et accélération de départ, forme (environnements, axes).
@@ -334,8 +315,13 @@ class JointCommand:
         measured_pos = actual_positions.to(device=self.device, dtype=self.dtype)
         if measured_pos.shape != pos.shape:
             raise ValueError("Les angles mesurés doivent avoir une ligne par environnement choisi.")
-        sent, _, _ = self._evaluate(self._sent_time(now, ids), ids)
-        left = (measured_pos - sent).abs().amax(dim=-1, keepdim=True) > SYNC_POSITION_TOLERANCE_RAD
+        if expected_positions is None:
+            expected, _, _ = self._evaluate(self._tick_time(now), ids)
+        else:
+            expected = expected_positions.to(device=self.device, dtype=self.dtype)
+            if expected.shape != pos.shape:
+                raise ValueError("La position attendue doit avoir une ligne par environnement choisi.")
+        left = (measured_pos - expected).abs().amax(dim=-1, keepdim=True) > SYNC_POSITION_TOLERANCE_RAD
         pos = torch.where(left, measured_pos, pos)
         if actual_velocities is None:
             vel = torch.where(left, torch.zeros_like(vel), vel)
@@ -346,28 +332,6 @@ class JointCommand:
             vel = torch.where(left, measured_vel, vel)
         acc = torch.where(left, torch.zeros_like(acc), acc)
         return pos, vel, acc
-
-    def _sent_time(self, current_time: torch.Tensor, ids: torch.Tensor) -> torch.Tensor:
-        """Temps de la courbe que le robot est entrain de suivre (comprend donc le retard réseau).
-
-        Même calcul que `_tick_time`, mais le retard est celui des environnements concernés.
-        Un nombre unique est repris pour chacun d'eux.
-
-        Args:
-            current_time: Instant de l'ordre, une colonne par environnement concerné.
-            ids: Environnements concernés.
-
-        Returns:
-            Instant retardé en secondes, forme (environnements, 1).
-        """
-        now = torch.as_tensor(current_time, device=self.device, dtype=torch.float64)
-        if now.ndim == 0:
-            now = now.reshape(1, 1)
-        else:
-            now = now.reshape(-1, 1)
-        index = torch.floor(now * COMMAND_RATE_HZ + TICK_GUARD)
-        delay = self.delay_steps[ids].to(dtype=torch.float64)
-        return ((index - delay) / COMMAND_RATE_HZ).to(dtype=self.dtype)
 
     def _ids(self, env_ids: torch.Tensor | None) -> torch.Tensor:
         """Environnements concernés : ceux demandés, ou tous si rien n'est demandé."""
@@ -408,7 +372,9 @@ class JointCommand:
             Durée de la courbe en s, forme (environnements, 1).
         """
         floor = cart_time.clamp_min(COMMAND_PERIOD_S)
-        joint_time = (REST_PEAK_FACTOR * (target - pos).abs() / limits).amax(dim=-1, keepdim=True)
+        delta_abs = (target - pos).abs()
+        joint_time = (REST_PEAK_FACTOR * delta_abs / limits).amax(dim=-1, keepdim=True)
+        accel_time = (REST_ACCEL_FACTOR * delta_abs / MAX_JOINT_ACCEL_RAD_S2).sqrt().amax(dim=-1, keepdim=True)
         at_rest = (vel.abs().amax(dim=-1, keepdim=True) <= REST_SPEED) & (
             acc.abs().amax(dim=-1, keepdim=True) <= REST_ACCELERATION
         )
@@ -419,16 +385,20 @@ class JointCommand:
         upper = torch.maximum(floor, floor.new_tensor(DURATION_CAP_S))
         steps = torch.linspace(0, 1, DURATION_COUNT, device=self.device, dtype=self.dtype).view(1, -1)
         durations = floor * (upper / floor).clamp_min(1).pow(steps)
-        peak = _peak_speed(self._coefficients(pos, vel, acc, target, durations), durations)
-        # Quand la vitesse initiale dépasse la limite d'un axe, on accepte ce pic.
-        cap = torch.maximum(limits * SPEED_MARGIN, vel.abs())
-        legal = (peak <= cap.unsqueeze(1)).all(dim=-1)
+        peak_speed, peak_accel = _peak_motion(self._coefficients(pos, vel, acc, target, durations), durations)
+        # Quand la vitesse ou l'accélération initiale dépasse déjà la limite d'un axe, on accepte ce pic.
+        vel_cap = torch.maximum(limits * SPEED_MARGIN, vel.abs())
+        acc_cap = torch.maximum(limits.new_tensor(MAX_JOINT_ACCEL_RAD_S2 * SPEED_MARGIN), acc.abs())
+        legal = (peak_speed <= vel_cap.unsqueeze(1)).all(dim=-1) & (peak_accel <= acc_cap.unsqueeze(1)).all(dim=-1)
         shortest = torch.where(legal, durations, torch.inf).amin(dim=-1, keepdim=True)
-        # Quand aucune durée n'est légale : on prend celle dont le pic dépasse le moins la limite.
-        ratio = (peak / limits.unsqueeze(1)).amax(dim=-1)
+        # Quand aucune durée n'est légale : on prend celle qui dépasse le moins les limites.
+        ratio = torch.maximum(
+            (peak_speed / limits.unsqueeze(1)).amax(dim=-1),
+            (peak_accel / MAX_JOINT_ACCEL_RAD_S2).amax(dim=-1),
+        )
         fallback = durations.gather(1, ratio.argmin(dim=-1, keepdim=True))
         chosen = torch.where(torch.isfinite(shortest), shortest, fallback)
-        return torch.where(at_rest, torch.maximum(floor, joint_time), chosen)
+        return torch.where(at_rest, torch.maximum(torch.maximum(floor, joint_time), accel_time), chosen)
 
     def _coefficients(
         self,
@@ -476,8 +446,7 @@ class JointCommand:
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Position, vitesse et accélération à l'instant demandé.
 
-        Si cet instant est avant le départ de la courbe en cours (cas du retard réseau),
-        on lit la courbe précédente. Après la fin d'une courbe, on reste sur sa cible, à l'arrêt.
+        Après la fin d'une courbe, on reste sur sa cible, à l'arrêt.
 
         Args:
             query: Instant en s, un nombre ou une colonne avec une valeur par environnement.
@@ -486,12 +455,10 @@ class JointCommand:
         Returns:
             Position en rad, vitesse en rad/s et accélération en rad/s^2, forme (environnements lus, axes).
         """
-        start = self.start_time[ids]
-        use_prev = query < start
-        coeffs = torch.where(use_prev.unsqueeze(-1), self.prev_coeffs[ids], self.coeffs[ids])
-        segment_start = torch.where(use_prev, self.prev_start_time[ids], start)
-        duration = torch.where(use_prev, self.prev_duration[ids], self.duration[ids])
-        target = torch.where(use_prev, self.prev_target_pos[ids], self.target_pos[ids])
+        coeffs = self.coeffs[ids]
+        segment_start = self.start_time[ids]
+        duration = self.duration[ids]
+        target = self.target_pos[ids]
 
         elapsed = (query - segment_start).clamp_min(0)
         done = elapsed >= duration
@@ -523,19 +490,18 @@ class JointCommand:
         return pos, vel, acc
 
 
-def _peak_speed(coeffs: torch.Tensor, durations: torch.Tensor) -> torch.Tensor:
-    """Plus grande vitesse (valeur absolue) de chaque axe, pour chaque durée essayée.
+def _peak_motion(coeffs: torch.Tensor, durations: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """Pics de vitesse (rad/s) et d'accélération (rad/s^2) de chaque axe, pour chaque durée essayée.
 
-    La vitesse est lue sur VELOCITY_COUNT instants réguliers entre 0 et la durée.
-    SUPPOSITION : c'est une estimation. Le vrai pic peut être un peu plus élevé entre deux instants.
-    La marge de 1 % (SPEED_MARGIN) est censée couvrir cet écart.
+    Évalués sur VELOCITY_COUNT instants réguliers entre 0 et la durée.
+    SUPPOSITION : le vrai pic peut être légèrement plus élevé entre deux instants, la marge de 1 % couvre cet écart.
 
     Args:
         coeffs: Coefficients du polynôme, forme (environnements, durées essayées, 6, axes).
         durations: Durées essayées en s, forme (environnements, durées essayées).
 
     Returns:
-        Vitesse max en rad/s, forme (environnements, durées essayées, axes).
+        Tuple (vitesse max en rad/s, accélération max en rad/s^2), forme (environnements, durées essayées, axes).
     """
     fractions = torch.linspace(0, 1, VELOCITY_COUNT, device=coeffs.device, dtype=coeffs.dtype)
     time = (durations.unsqueeze(-1) * fractions.view(1, 1, -1)).unsqueeze(-1)
@@ -548,4 +514,5 @@ def _peak_speed(coeffs: torch.Tensor, durations: torch.Tensor) -> torch.Tensor:
     t3 = t2 * time
     t4 = t3 * time
     speed = c1 + 2.0 * c2 * time + 3.0 * c3 * t2 + 4.0 * c4 * t3 + 5.0 * c5 * t4
-    return speed.abs().amax(dim=2)
+    accel = 2.0 * c2 + 6.0 * c3 * time + 12.0 * c4 * t2 + 20.0 * c5 * t3
+    return speed.abs().amax(dim=2), accel.abs().amax(dim=2)
